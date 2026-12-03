@@ -571,3 +571,96 @@ Earlier decisions below are preserved. Current architecture.md supersedes free-t
 - Vercel project `library-25-j8p1` → the Express API: Root Directory `backend`, framework Express, `hnd1`; `CLERK_PUBLISHABLE_KEY` and `CORS_ORIGIN` added.
 - Backend entry split: `src/index.ts` default-exports the app for Vercel; `src/main.ts` is the local listener with graceful shutdown; `src/app.ts` renamed `src/createApp.ts`.
 - Owner action: `DATABASE_URL` / `DIRECT_URL` in both Vercel projects must hold the current Supabase credentials.
+
+## 2026-12-03 — Staff workspace, reports, bulk import, new hero (branch `feature/staff-workspace-reports-ux`)
+
+Work is on its own branch for the owner to review; nothing here is on `main`.
+
+**Staff and readers are now separate sites**
+- All staff screens live under `/staff`, with their own shell (`components/staff/staff-shell.tsx`):
+  - a sidebar grouped as Front desk, Collection, Reports and Administration;
+  - a phone bottom bar and drawer;
+  - Theme, Language and Sound preferences;
+  - a clear Sign out.
+- Nav model: `components/staff/staff-nav.ts`.
+- Old `/admin/*` and `/assistant/*` URLs redirect permanently (`next.config.ts`).
+- `/staff` requires ASSISTANT or ADMIN (`lib/auth/staff-role.ts`). People, analytics and review moderation (`app/staff/(admin)`) require ADMIN.
+- Signed-in librarians and admins are sent from reader pages (`/`, `/catalog`, `/books`, `/loans`, `/reservations`, `/suggestions`) to `/staff`:
+  - by the proxy;
+  - with a client backstop (`StaffRedirect`) in case the session token is stale.
+- The reader sidebar and tab bar no longer show staff links.
+- New staff home, "Today" (`/staff`):
+  - quick actions;
+  - overdue loans, books due back today and holds to set aside;
+  - today's checkouts and returns;
+  - waitlists and purchase requests.
+
+**Circulation reports** (`/staff/reports`, `GET /api/v1/reports/circulation`, `GET /api/v1/reports/today`; staff only, no-store)
+- Periods: day, week, month or year around any date, on the library clock (Asia/Tashkent, weeks start Monday). The logic is in `backend/src/services/reportPeriod.ts` and is unit-tested.
+- The report shows:
+  - figures: checked out, returned, renewals, readers served, titles borrowed, overdue now;
+  - an activity chart, using validated colour-blind-safe series tokens `--chart-checkouts` / `--chart-returns`;
+  - most active readers and most borrowed titles;
+  - a searchable loans register (who borrowed which copy, due date, returned, issued by), capped at 5,000 rows with a notice.
+- Downloads are generated in the browser:
+  - Excel `.xlsx`: summary plus four sheets, frozen header and filters (`lib/reports/xlsx-export.ts`, uses `jszip`);
+  - Word `.docx`: landscape and printable (`docx`);
+  - CSV: UTF-8 BOM, with spreadsheet-formula injection neutralised.
+  - All three were checked by opening the generated files with openpyxl and python-docx.
+
+**Bulk book import** (`/staff/books/import`, `POST /api/v1/books/import`, staff only, 10 requests/min)
+- Paste rows from Excel or Google Sheets, or open a CSV.
+  - Headers are recognised in EN, UZ or RU; without a header, a standard column order is assumed.
+  - Columns can be re-mapped, and there is a downloadable template.
+- Optional "Check against catalog" dry run before saving.
+- Rows are sent in chunks of 100, up to 500 per request.
+- Each title matches by ISBN (digits only, so hyphenated records match) or by exact title and author:
+  - a match gets extra copies, which serve the waitlist first;
+  - otherwise a new title is created.
+- Duplicate rows in one paste are merged.
+- Bad rows are reported per row and never block the rest.
+- Every write is audited: a `DomainAudit` row (`CREATE` / `COPIES_ADDED`) carrying the import batch id as `correlationId`, plus a `BookHistory` `CREATED` row per copy.
+
+**Guidance and feel**
+- Keyboard shortcuts (`G` then a letter to jump, `/` search, `?` help) for staff and readers.
+- Guided tours (`staff-v1`, `reader-v1`):
+  - a spotlight dims everything except the control to use next;
+  - each tour can be replayed from the shortcuts dialog or from the "Show me around" button.
+- Optional tap sounds (off by default), global press, focus and disabled states, and a navigation progress bar.
+- Translations for the new keys in EN, UZ and RU.
+
+**Landing page**
+- Hero rewritten (`landing-hero.tsx`, `hero-shelf.tsx`):
+  - catalog search first;
+  - live counts in one sentence;
+  - "New on the shelf": the 16 newest real titles standing on a brand-yellow shelf. It is a swipeable carousel with arrows and play/pause, and each cover tilts toward the cursor.
+- Root cause of "carousel not working / hover not tilting": the old GSAP hero returned early under the OS "reduce motion" setting (Windows animation effects off).
+  - The new shelf keeps a gentler tilt in that mode.
+  - Autoplay starts paused there, with a visible Play button.
+- Removed sections:
+  - the integrations grid, which claimed SSO/MARC21/Canvas integrations that do not exist;
+  - the unused testimonials marquee.
+
+**Docs**
+- `context-library/research-library-systems.md`: Koha / Destiny data models, privacy practice, what was adopted, and the teacher role plan.
+- `context-library/mobile-app-plan.md`: React Native + Expo plan, not started.
+
+**Verification**
+- Backend `npm run check` passes (lint, typecheck, 35 unit tests, build).
+- Report and import services were run read-only (import as a dry run) against the development database. The results were correct, including hourly buckets in local time and the hyphenated-ISBN match.
+- Frontend:
+  - `tsc` is clean;
+  - lint is clean on all new and changed files (about 30 older lint errors remain in untouched files);
+  - parser tests 5/5;
+  - `next build` succeeds.
+- Browser:
+  - hero carousel arrows, play control and tilt work;
+  - no horizontal overflow at 375px on `/`, `/catalog` or a book page;
+  - `?` and `/` shortcuts work;
+  - `/staff/*` sends signed-out visitors to sign-in;
+  - legacy URLs return 308.
+
+**Not done or open**
+- Signed-in staff screens (Today, Reports, Import) were not viewed in the browser: there is no signed-in session in the preview.
+- A Teacher role needs a schema migration; it is planned in the research doc and not applied.
+- The development database still lacks some schema indexes (see the migration-04 note). Reports rely on the `loans` indexes on `borrowedAt` / `returnedAt` / `dueDate`, so check they exist before school-year volumes.
