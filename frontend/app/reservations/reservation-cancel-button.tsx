@@ -6,15 +6,18 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@clerk/nextjs";
 import { cancelReservationApi } from "@/hooks/api/useReservations";
 import { useRouter } from "next/navigation";
+import { describeError } from "@/lib/api/request";
 
 interface ReservationCancelButtonProps {
   reservationId: string;
   bookId: string;
+  /** Overrides the default "Cancel Hold" label (e.g. "Leave Waitlist"). */
+  label?: string;
 }
 
 export function ReservationCancelButton({
   reservationId,
-  bookId,
+  label,
 }: ReservationCancelButtonProps) {
   const { getToken } = useAuth();
   const router = useRouter();
@@ -28,8 +31,8 @@ export function ReservationCancelButton({
         const token = await getToken();
         await cancelReservationApi({ reservationId }, token);
         router.refresh();
-      } catch (err: any) {
-        setErrorMsg(err.message || "Failed to cancel hold");
+      } catch (err) {
+        setErrorMsg(describeError(err, "We couldn't cancel this hold. Refresh and try again.").message);
       }
     });
   };
@@ -41,14 +44,14 @@ export function ReservationCancelButton({
         size="sm"
         onClick={handleCancel}
         disabled={isPending}
-        className="rounded-full gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
+        className="min-h-11 rounded-full gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
       >
         {isPending ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
         ) : (
           <X className="h-3.5 w-3.5" />
         )}
-        Cancel Hold
+        {label ?? "Cancel Hold"}
       </Button>
       {errorMsg && (
         <span className="text-[10px] text-destructive font-mono">{errorMsg}</span>

@@ -23,7 +23,7 @@ export interface StudentReservationItem {
   coverImageUrl: string | null;
   category: string;
   copyBarcode: string | null;
-  status: "PENDING" | "FULFILLED" | "CANCELLED" | "EXPIRED";
+  status: "PENDING" | "WAITING" | "FULFILLED" | "CANCELLED" | "EXPIRED";
   expiresAt: Date;
   createdAt: Date;
 }

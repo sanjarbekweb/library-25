@@ -20,14 +20,15 @@ export const metadata = {
 
 export default async function CatalogPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const page = Math.max(1, parseInt(params.page || "1", 10));
-  const category = params.category || "all";
-  const search = params.search || "";
-  const sort = (params.sort || "newest") as
-    | "title-asc"
-    | "title-desc"
-    | "newest"
-    | "rating";
+  // Guard against ?page=abc (NaN) and arbitrary sort values from the URL.
+  const parsedPage = Number.parseInt(params.page || "1", 10);
+  const page = Number.isFinite(parsedPage) ? Math.min(Math.max(1, parsedPage), 10_000) : 1;
+  const category = (params.category || "all").slice(0, 100);
+  const search = (params.search || "").slice(0, 120);
+  const SORTS = ["title-asc", "title-desc", "newest", "rating"] as const;
+  const sort: (typeof SORTS)[number] = SORTS.includes(params.sort as (typeof SORTS)[number])
+    ? (params.sort as (typeof SORTS)[number])
+    : "newest";
 
   const [, categories, catalogResponse] = await Promise.all([
     syncCurrentAuthenticatedUser(),

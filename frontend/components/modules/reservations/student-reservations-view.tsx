@@ -1,31 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
-import {
-  Clock,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  BookOpen,
-} from "lucide-react";
+import { BookCover } from "@/components/shared/book-cover";
+import { Clock, CheckCircle2, XCircle, AlertTriangle, BookOpen, Users } from "lucide-react";
 import { AppShellLayout } from "@/components/shared/app-shell-layout";
 import { ReservationCancelButton } from "@/app/reservations/reservation-cancel-button";
 import { useLanguage } from "@/components/providers/language-provider";
 import React from "react";
 import type { StudentReservationItem } from "@/hooks/api/useReservations";
 
+// useSyncExternalStore requires getSnapshot to return the same value until the store changes.
+// Returning Date.now() directly gave a new value on every call, so React re-rendered forever
+// ("Maximum update depth exceeded"). The clock is a cached value refreshed once a minute.
+let clockNow = 0;
+
 function subscribeToClock(callback: () => void) {
-  const interval = setInterval(callback, 60_000);
+  clockNow = Date.now(); // React re-reads the snapshot right after subscribing.
+  const interval = setInterval(() => {
+    clockNow = Date.now();
+    callback();
+  }, 60_000);
   return () => clearInterval(interval);
 }
 
+function getClockSnapshot() {
+  return clockNow;
+}
+
+function getServerClockSnapshot() {
+  return 0;
+}
+
 function useCurrentTime(): number {
-  return React.useSyncExternalStore(
-    subscribeToClock,
-    () => Date.now(),
-    () => 0
-  );
+  return React.useSyncExternalStore(subscribeToClock, getClockSnapshot, getServerClockSnapshot);
 }
 
 interface StudentReservationsViewProps {
@@ -36,8 +43,11 @@ export function StudentReservationsView({ reservations }: StudentReservationsVie
   const now = useCurrentTime();
   const { t, language } = useLanguage();
 
-  const activeReservations = reservations.filter((r) => r.status === "PENDING");
-  const pastReservations = reservations.filter((r) => r.status !== "PENDING");
+  // Ready-for-pickup holds first, then waitlist places in line order.
+  const activeReservations = reservations
+    .filter((r) => r.status === "PENDING" || r.status === "WAITING")
+    .sort((a, b) => (a.status === b.status ? (a.queuePosition ?? 0) - (b.queuePosition ?? 0) : a.status === "PENDING" ? -1 : 1));
+  const pastReservations = reservations.filter((r) => r.status !== "PENDING" && r.status !== "WAITING");
 
   const headerTitle = t("myHolds");
   const activeCountLabel = language === "uz"
@@ -98,7 +108,8 @@ export function StudentReservationsView({ reservations }: StudentReservationsVie
             <div className="grid grid-cols-1 gap-4">
               {activeReservations.map((item) => {
                 const expiresDate = new Date(item.expiresAt);
-                const isNearingExpiry = now > 0 && expiresDate.getTime() - now < 1000 * 60 * 60 * 12;
+                const isWaiting = item.status === "WAITING";
+                const isNearingExpiry = !isWaiting && now > 0 && expiresDate.getTime() - now < 1000 * 60 * 60 * 12;
 
                 return (
                   <div
@@ -107,21 +118,14 @@ export function StudentReservationsView({ reservations }: StudentReservationsVie
                   >
                     <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
                       {/* Cover Thumbnail */}
-                      <div className="relative h-16 w-12 rounded-lg bg-muted overflow-hidden shrink-0 border border-border shadow-2xs">
-                        {item.coverImageUrl ? (
-                          <Image
-                            src={item.coverImageUrl}
-                            alt={`Book cover thumbnail for reserved title "${item.bookTitle}"`}
-                            fill
-                            className="object-cover"
-                            sizes="48px"
-                          />
-                        ) : (
-                          <div className="h-full w-full flex items-center justify-center bg-brand-blue/10 text-brand-blue">
-                            <BookOpen className="h-5 w-5" />
-                          </div>
-                        )}
-                      </div>
+                      <BookCover
+                        title={item.bookTitle}
+                        author={item.bookAuthor}
+                        coverImageUrl={item.coverImageUrl}
+                        sizes="48px"
+                        compact
+                        className="w-12 shrink-0 rounded-lg border border-border shadow-2xs"
+                      />
 
                       {/* Details */}
                       <div className="space-y-1 min-w-0 flex-1">
@@ -144,10 +148,33 @@ export function StudentReservationsView({ reservations }: StudentReservationsVie
 
                     {/* Expiration & Cancellation */}
                     <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end justify-between gap-2.5 w-full md:w-auto shrink-0 border-t md:border-t-0 border-border/80 pt-3 md:pt-0">
-                      <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold px-3 py-1 rounded-full bg-brand-blue/10 text-brand-blue border border-brand-blue/20">
-                        <Clock className="h-3.5 w-3.5 text-brand-blue shrink-0" />
-                        <span>{t("expirationDate")}: {expiresDate.toLocaleDateString()} {expiresDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                      </div>
+                      {isWaiting ? (
+                        <div className="flex flex-col items-start md:items-end gap-0.5">
+                          <span className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold px-3 py-1 rounded-full bg-muted text-foreground border border-border">
+                            <Users className="h-3.5 w-3.5 text-brand-blue shrink-0" aria-hidden="true" />
+                            {language === "uz"
+                              ? `Navbatda: ${item.queuePosition ?? "—"}-o'rin`
+                              : language === "ru"
+                              ? `Место в очереди: ${item.queuePosition ?? "—"}`
+                              : `#${item.queuePosition ?? "—"} in line`}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">
+                            {language === "uz"
+                              ? "Nusxa qaytarilganda siz uchun ajratiladi."
+                              : language === "ru"
+                              ? "Экземпляр отложат для вас, когда его вернут."
+                              : "A copy is set aside for you when one is returned."}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>
+                            {language === "uz" ? "Olishga tayyor · muddat" : language === "ru" ? "Готово к выдаче · до" : "Ready for pickup · by"}{" "}
+                            {expiresDate.toLocaleDateString()} {expiresDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        </div>
+                      )}
 
                       {isNearingExpiry && (
                         <span className="text-[11px] text-foreground flex items-center gap-1">
@@ -156,7 +183,15 @@ export function StudentReservationsView({ reservations }: StudentReservationsVie
                         </span>
                       )}
 
-                      <ReservationCancelButton reservationId={item.id} bookId={item.bookId} />
+                      <ReservationCancelButton
+                        reservationId={item.id}
+                        bookId={item.bookId}
+                        label={
+                          isWaiting
+                            ? language === "uz" ? "Navbatdan chiqish" : language === "ru" ? "Покинуть очередь" : "Leave Waitlist"
+                            : undefined
+                        }
+                      />
                     </div>
                   </div>
                 );

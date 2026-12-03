@@ -196,7 +196,7 @@ export async function getCatalogBooks(
       const index = meiliClient.index<BookSearchDocument>(BOOKS_INDEX);
       const filterArray: string[] = [];
       if (category && category.toLowerCase() !== "all") {
-        filterArray.push(`category = "${category}"`);
+        filterArray.push(`category = ${JSON.stringify(category)}`); // JSON-quoted: blocks filter injection
       }
       const meiliRes = await index.search(query, {
         filter: filterArray.length > 0 ? filterArray.join(" AND ") : undefined,

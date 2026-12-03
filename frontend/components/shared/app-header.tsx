@@ -6,6 +6,8 @@ import { SearchHeader } from "@/components/modules/search/search-header";
 import { IconButton } from "@/components/animate-ui/components/buttons/icon";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useSidebar } from "@/components/providers/sidebar-provider";
+import Link from "next/link";
+import { AppLogo } from "@/components/shared/app-logo";
 
 interface AppHeaderProps {
   onOpenMobile?: () => void;
@@ -31,7 +33,7 @@ export function AppHeader({ onOpenMobile }: AppHeaderProps) {
   // On non-catalog pages, hide desktop header entirely (only render on mobile for drawer menu)
   if (!isCatalogPage) {
     return (
-      <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between border-b border-border/80 bg-background/95 backdrop-blur-md px-4 md:hidden">
+      <header className="sticky top-0 z-30 flex h-14 w-full items-center gap-3 border-b border-border/80 bg-background/95 backdrop-blur-md px-4 md:hidden">
         <IconButton
           variant="ghost"
           size="sm"
@@ -41,6 +43,9 @@ export function AppHeader({ onOpenMobile }: AppHeaderProps) {
         >
           <Menu className="h-5 w-5" />
         </IconButton>
+        <Link href="/catalog" className="flex items-center min-w-0" aria-label="libra25">
+          <AppLogo size="sm" showLabel={true} />
+        </Link>
       </header>
     );
   }

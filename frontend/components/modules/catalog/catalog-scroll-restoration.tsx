@@ -27,10 +27,9 @@ export function CatalogScrollRestoration() {
               },
             });
           } else {
-            window.scrollTo({ top: targetY, behavior: "smooth" });
-            setTimeout(() => {
-              isRestoringRef.current = false;
-            }, 1000);
+            // Restore instantly: animating back to the saved spot felt like lag.
+            window.scrollTo({ top: targetY, behavior: "instant" });
+            isRestoringRef.current = false;
           }
         }, 60);
 

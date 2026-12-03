@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
-import { fetchMyReservationsApi } from "@/hooks/api/useReservations";
+import { fetchMyReservationsApi, type StudentReservationItem } from "@/hooks/api/useReservations";
 import { StudentReservationsView } from "@/components/modules/reservations/student-reservations-view";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function StudentReservationsPage() {
   }
 
   const token = await getToken();
-  let reservations: any[] = [];
+  let reservations: StudentReservationItem[] = [];
   try {
     reservations = await fetchMyReservationsApi(token);
   } catch (error) {

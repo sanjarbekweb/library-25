@@ -78,6 +78,10 @@ export interface StudentLoanItem {
   dueDate: string | Date;
   returnedAt: string | Date | null;
   status: LoanStatus;
+  renewalCount?: number;
+  renewalsLeft?: number;
+  /** Why this loan can't be renewed online right now; null when it can. */
+  renewBlockedReason?: "OVERDUE" | "LIMIT_REACHED" | "WAITLIST" | null;
   assistantName: string;
   daysRemaining: number;
   isOverdue: boolean;

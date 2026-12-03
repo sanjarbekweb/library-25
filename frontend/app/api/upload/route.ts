@@ -32,7 +32,9 @@ export async function POST(request: Request) {
     }
 
     // Validate file type
-    if (!file.type.startsWith("image/")) {
+    // Raster formats only: SVG can carry script and would be served from our storage domain.
+    const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+    if (!ALLOWED_TYPES.includes(file.type)) {
       return NextResponse.json(
         { success: false, error: "Only image files (JPEG, PNG, WebP) are allowed" },
         { status: 400 }
@@ -63,11 +65,9 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Cloudflare R2 Upload Error:", error);
 
-    const errorMessage =
-      error instanceof Error ? error.message : "Failed to upload image to Cloudflare R2";
-
+    // Do not leak storage/SDK internals to the client.
     return NextResponse.json(
-      { success: false, error: errorMessage },
+      { success: false, error: "Cover upload failed. Try again, or paste an image URL instead." },
       { status: 500 }
     );
   }

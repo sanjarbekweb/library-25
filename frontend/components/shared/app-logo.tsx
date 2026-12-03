@@ -1,6 +1,5 @@
-import Image from "next/image";
-import logoImg from "@/public/images/logo.jpg";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "@/components/shared/brand-mark";
 
 interface AppLogoProps {
   className?: string;
@@ -16,30 +15,19 @@ export function AppLogo({
   labelSubtitle,
 }: AppLogoProps) {
   const sizeMap = {
-    sm: { box: "h-8 w-8 rounded-xl", img: 32, text: "text-base", sub: "text-[8px]" },
-    default: { box: "h-9 w-9 rounded-xl", img: 36, text: "text-lg", sub: "text-[9px]" },
-    lg: { box: "h-10 w-10 rounded-xl", img: 40, text: "text-xl", sub: "text-[10px]" },
+    sm: { box: "h-8 w-8", text: "text-base", sub: "text-[8px]" },
+    default: { box: "h-9 w-9", text: "text-lg", sub: "text-[9px]" },
+    lg: { box: "h-10 w-10", text: "text-xl", sub: "text-[10px]" },
   };
 
   const currentSize = sizeMap[size];
 
   return (
     <div className={cn("inline-flex items-center gap-2.5 group select-none", className)}>
-      <div
-        className={cn(
-          "relative overflow-hidden flex items-center justify-center shadow-xs transition-transform duration-200 group-hover:scale-105 shrink-0 border border-border/40",
-          currentSize.box
-        )}
-      >
-        <Image
-          src={logoImg}
-          alt="libra25 logo"
-          width={currentSize.img}
-          height={currentSize.img}
-          className="w-full h-full object-cover"
-          priority
-        />
-      </div>
+      <BrandMark
+        title={showLabel ? undefined : "libra25"}
+        className={cn("shadow-xs transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none", currentSize.box)}
+      />
 
       {showLabel && (
         <div className="flex flex-col leading-tight">

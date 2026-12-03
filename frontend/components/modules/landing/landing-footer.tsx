@@ -203,8 +203,8 @@ export function LandingFooter() {
                   </a>
                 </li>
                 <li>
-                  <a href="#testimonials" className="hover:text-brand-blue transition-colors block py-0.5">
-                    Student Reviews
+                  <a href="#how-it-works" className="hover:text-brand-blue transition-colors block py-0.5">
+                    How borrowing works
                   </a>
                 </li>
               </ul>

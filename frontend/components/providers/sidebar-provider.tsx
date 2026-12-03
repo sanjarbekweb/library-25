@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useSyncExternalStore } from "react";
+import React, { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 
 interface SidebarContextType {
   isCollapsed: boolean;
@@ -39,6 +39,21 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isCollapsed = internalCollapsed !== null ? internalCollapsed : isLocalStorageCollapsed;
+
+  // While the mobile drawer is open: Escape closes it and the page behind does not scroll.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
 
   const setIsCollapsed = (collapsed: boolean | ((prev: boolean) => boolean)) => {
     const next = typeof collapsed === "function" ? collapsed(isCollapsed) : collapsed;

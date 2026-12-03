@@ -138,11 +138,11 @@ export function Navbar() {
                     {t("navIntegrations", "Integrations")}
                   </a>
                   <a
-                    href="#testimonials"
-                    onClick={(e) => handleScrollToSection(e, "#testimonials")}
+                    href="#how-it-works"
+                    onClick={(e) => handleScrollToSection(e, "#how-it-works")}
                     className="px-3 py-1.5 text-xs lg:text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent/60 rounded-full transition-all duration-200"
                   >
-                    {t("navReviews", "Reviews")}
+                    {t("navHowItWorks", "How it works")}
                   </a>
                   <a
                     href="#faq"
@@ -317,7 +317,7 @@ export function Navbar() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="rounded-full font-medium px-2.5 sm:px-3.5 text-xs text-foreground hover:bg-accent/60 cursor-pointer"
+                    className="rounded-full font-medium h-10 sm:h-8 px-3 sm:px-3.5 text-xs text-foreground hover:bg-accent/60 cursor-pointer"
                   >
                     Sign in
                   </Button>
@@ -325,7 +325,7 @@ export function Navbar() {
                 <SignUpButton mode="modal" fallbackRedirectUrl="/catalog" forceRedirectUrl="/catalog">
                   <Button
                     size="sm"
-                    className="rounded-full font-semibold px-3 sm:px-4 text-xs bg-brand-blue text-white hover:bg-brand-blue/90 shadow-xs cursor-pointer"
+                    className="rounded-full font-semibold h-10 sm:h-8 px-4 text-xs bg-brand-blue text-white hover:bg-brand-blue/90 shadow-xs cursor-pointer"
                   >
                     Sign up
                   </Button>
@@ -391,13 +391,13 @@ export function Navbar() {
                       <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
                     </a>
                     <a
-                      href="#testimonials"
-                      onClick={(e) => handleScrollToSection(e, "#testimonials")}
+                      href="#how-it-works"
+                      onClick={(e) => handleScrollToSection(e, "#how-it-works")}
                       className="flex items-center justify-between px-3.5 py-2.5 text-sm font-medium rounded-xl text-foreground hover:bg-accent/60 transition-colors min-h-[44px]"
                     >
                       <span className="flex items-center gap-2.5">
                         <MessageSquare className="h-4 w-4 text-brand-blue" />
-                        {t("navReviews", "Reviews")}
+                        {t("navHowItWorks", "How it works")}
                       </span>
                       <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
                     </a>

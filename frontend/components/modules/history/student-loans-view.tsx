@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -29,12 +28,21 @@ import type { StudentLoansOverview, StudentLoanItem } from "@/hooks/api/useHisto
 import { SubmitFeedbackModal } from "@/components/modules/feedback/submit-feedback-modal";
 import { useLanguage } from "@/components/providers/language-provider";
 import { cn } from "@/lib/utils";
+import type { AccountSummary } from "@/hooks/api/useAccount";
+import type { SavedBookItem } from "@/hooks/api/useSavedBooks";
+import { BookCover } from "@/components/shared/book-cover";
+import { AttentionList } from "@/components/modules/account/attention-list";
+import { RenewLoanButton } from "@/components/modules/account/renew-loan-button";
+import { WantToReadShelf } from "@/components/modules/account/want-to-read-shelf";
+import { Lightbulb } from "lucide-react";
 
 interface StudentLoansViewProps {
   overview: StudentLoansOverview;
+  summary?: AccountSummary | null;
+  savedBooks?: SavedBookItem[];
 }
 
-export function StudentLoansView({ overview }: StudentLoansViewProps) {
+export function StudentLoansView({ overview, summary = null, savedBooks = [] }: StudentLoansViewProps) {
   const { t, language } = useLanguage();
   const { stats, activeLoans, historicalLoans } = overview;
   const [selectedLoanForFeedback, setSelectedLoanForFeedback] = useState<StudentLoanItem | null>(null);
@@ -70,7 +78,16 @@ export function StudentLoansView({ overview }: StudentLoansViewProps) {
         <h1 className="text-xl sm:text-2xl font-bold font-display text-foreground">
           {t("myLoans")}
         </h1>
+        <Link
+          href="/suggestions"
+          className="inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+        >
+          <Lightbulb className="h-4 w-4 text-brand-blue" aria-hidden="true" />
+          {language === "uz" ? "Kitob taklif qilish" : language === "ru" ? "Предложить книгу" : "Suggest a Book"}
+        </Link>
       </div>
+
+      <AttentionList summary={summary} />
 
       {/* Overview Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
@@ -175,19 +192,14 @@ export function StudentLoansView({ overview }: StudentLoansViewProps) {
               >
                 <CardContent className="p-4 sm:p-5 flex gap-3.5 sm:gap-4">
                   {/* Book Cover */}
-                  <div className="relative w-16 h-24 sm:w-20 sm:h-28 rounded-xl bg-muted shrink-0 overflow-hidden border border-border shadow-2xs flex items-center justify-center text-muted-foreground">
-                    {loan.coverImageUrl ? (
-                      <Image
-                        src={loan.coverImageUrl}
-                        alt={`Book cover image for borrowed loan "${loan.bookTitle}"`}
-                        fill
-                        sizes="(max-width: 640px) 64px, 80px"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <BookOpen className="h-6 w-6 text-muted-foreground/40" />
-                    )}
-                  </div>
+                  <BookCover
+                    title={loan.bookTitle}
+                    author={loan.bookAuthor}
+                    coverImageUrl={loan.coverImageUrl}
+                    sizes="(max-width: 640px) 64px, 80px"
+                    compact
+                    className="w-16 sm:w-20 shrink-0 self-start border border-border shadow-2xs"
+                  />
 
                   {/* Loan Details */}
                   <div className="flex-1 min-w-0 flex flex-col justify-between">
@@ -240,6 +252,14 @@ export function StudentLoansView({ overview }: StudentLoansViewProps) {
                         </div>
                       )}
                     </div>
+
+                    <div className="mt-2.5 flex items-center justify-end">
+                      <RenewLoanButton
+                        loanId={loan.loanId}
+                        renewalsLeft={loan.renewalsLeft ?? 0}
+                        blockedReason={loan.renewBlockedReason ?? (loan.isOverdue ? "OVERDUE" : null)}
+                      />
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -264,6 +284,8 @@ export function StudentLoansView({ overview }: StudentLoansViewProps) {
           </div>
         )}
       </section>
+
+      <WantToReadShelf books={savedBooks} />
 
       {/* Section 2: Historical Returned Loans */}
       <section className="rounded-3xl border border-border bg-card p-4 sm:p-6 shadow-xs space-y-4">

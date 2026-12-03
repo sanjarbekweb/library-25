@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     // Build filter string for Meilisearch if category is specified
     const filterArray: string[] = [];
     if (category && category.toLowerCase() !== "all") {
-      filterArray.push(`category = "${category}"`);
+      filterArray.push(`category = ${JSON.stringify(category)}`); // JSON-quoted: blocks filter injection
     }
 
     try {

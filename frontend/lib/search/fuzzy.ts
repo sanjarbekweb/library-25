@@ -76,6 +76,15 @@ const getFuzzySearchIndexDocuments = unstable_cache(
   { revalidate: CACHE_TTL.SHORT, tags: [CACHE_TAGS.CATALOG] }
 );
 
+// Building a Fuse index is O(n) — reuse it until the document set changes.
+let fuseMemo: { key: string; fuse: Fuse<BookFuzzyDocument> } | null = null;
+
+function getFuse(docs: BookFuzzyDocument[], scope: string) {
+  const key = `${scope}:${docs.length}:${docs[0]?.id ?? ""}:${docs[docs.length - 1]?.id ?? ""}:${docs.reduce((n, d) => n + d.availableCopiesCount, 0)}`;
+  if (fuseMemo?.key !== key) fuseMemo = { key, fuse: new Fuse(docs, fuseOptions) };
+  return fuseMemo.fuse;
+}
+
 /**
  * Execute in-process typo-tolerant fuzzy search over catalog books using Fuse.js.
  * Zero database query latency when documents are warm in server cache.
@@ -103,7 +112,7 @@ export async function performFuzzySearch(
   }
 
   // Create Fuse index and search
-  const fuse = new Fuse(docs, fuseOptions);
+  const fuse = getFuse(docs, (category || "all").toLowerCase());
   const results = fuse.search(cleanQuery);
 
   const matchedDocs = results.map((res) => res.item);

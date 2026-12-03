@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Inter } from "next/font/google";
 import { QueryProvider } from "@/components/providers/query-provider";
-import { LenisProvider } from "@/components/providers/lenis-provider";
 import { ToastProvider } from "@/components/providers/toast-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { LanguageProvider } from "@/components/providers/language-provider";
+import { ServiceWorkerRegistrar } from "@/components/providers/service-worker-registrar";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
@@ -22,11 +22,26 @@ export const metadata: Metadata = {
   },
   description:
     "libra25 is a modern school library management platform with typo-tolerant search, rapid circulation desk workflows, and real-time collection analytics.",
-  icons: {
-    icon: "/images/logo.jpg",
-    shortcut: "/images/logo.jpg",
-    apple: "/images/logo.jpg",
+  applicationName: "libra25",
+  // Icons come from the app/icon.svg, app/apple-icon.png and app/favicon.ico file conventions;
+  // the web app manifest from app/manifest.ts.
+  appleWebApp: {
+    capable: true,
+    title: "libra25",
+    statusBarStyle: "default",
   },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Lets content use the full screen on notched phones; layouts pad with safe-area insets.
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FBF9F5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0D0F12" },
+  ],
 };
 
 export default function RootLayout({
@@ -45,19 +60,16 @@ export default function RootLayout({
         )}
       >
         <head>
-          <link rel="preconnect" href="https://images.unsplash.com" />
-          <link rel="preconnect" href="https://m.media-amazon.com" />
-          <link rel="dns-prefetch" href="https://covers.openlibrary.org" />
+          <link rel="preconnect" href="https://covers.openlibrary.org" />
         </head>
         <body className="min-h-full flex flex-col bg-background text-foreground">
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange={false}>
             <LanguageProvider>
-              <LenisProvider>
-                <QueryProvider>
-                  {children}
-                  <ToastProvider />
-                </QueryProvider>
-              </LenisProvider>
+              <QueryProvider>
+                {children}
+                <ToastProvider />
+                <ServiceWorkerRegistrar />
+              </QueryProvider>
             </LanguageProvider>
           </ThemeProvider>
         </body>

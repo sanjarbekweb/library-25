@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { Navbar } from "@/components/shared/navbar";
+import { LenisProvider } from "@/components/providers/lenis-provider";
 import { LandingHero } from "@/components/modules/landing/landing-hero";
+import { fetchPublicStats } from "@/lib/api-client";
 import { LandingBentoGrid } from "@/components/modules/landing/landing-bento-grid";
 import { LandingIntegrations } from "@/components/modules/landing/landing-integrations";
-import { LandingTestimonials } from "@/components/modules/landing/landing-testimonials";
+import { LandingHowItWorks } from "@/components/modules/landing/landing-how-it-works";
 import { LandingFaq } from "@/components/modules/landing/landing-faq";
 import { LandingContact } from "@/components/modules/landing/landing-contact";
 import { LandingFooter } from "@/components/modules/landing/landing-footer";
@@ -22,33 +24,37 @@ export default async function HomePage() {
     redirect("/catalog");
   }
 
+  const stats = await fetchPublicStats();
+
+  // Smooth scrolling is a landing-page effect only; app pages keep fast native scrolling.
   return (
-    <div className="min-h-screen flex flex-col bg-background selection:bg-brand-blue selection:text-white overflow-hidden">
-      <Navbar />
+    <LenisProvider>
+      <div className="min-h-screen flex flex-col bg-background selection:bg-brand-blue selection:text-white overflow-x-clip">
+        <Navbar />
 
-      <main className="flex-1">
-        {/* 1. Hero Section */}
-        <LandingHero />
+        <main className="flex-1">
+          {/* 1. Hero Section */}
+          <LandingHero stats={stats} />
 
-        {/* 2. Bento Grid Section ("Built for Modern Libraries") */}
-        <LandingBentoGrid />
+          {/* 2. Bento Grid Section ("Built for Modern Libraries") */}
+          <LandingBentoGrid />
 
-        {/* 3. Integrations Carousel */}
-        <LandingIntegrations />
+          {/* 3. Integrations Carousel */}
+          <LandingIntegrations />
 
-        {/* 4. Social Proof / Testimonials ("Trusted by Librarians & Students") */}
-        <LandingTestimonials />
+          {/* 4. How borrowing works (replaces stock-photo testimonials: honest content only) */}
+          <LandingHowItWorks />
 
-        {/* 5. FAQ Section (Headless Animated Accordion) */}
-        <LandingFaq />
+          {/* 5. FAQ Section (Headless Animated Accordion) */}
+          <LandingFaq />
 
-        {/* 6. Direct Telegram Contact & Feedback */}
-        <LandingContact />
-      </main>
+          {/* 6. Direct Telegram Contact & Feedback */}
+          <LandingContact />
+        </main>
 
-      {/* 7. Modern Campus Library Footer */}
-      <LandingFooter />
-    </div>
+        {/* 7. Modern Campus Library Footer */}
+        <LandingFooter />
+      </div>
+    </LenisProvider>
   );
 }
-

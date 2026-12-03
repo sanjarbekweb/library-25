@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { getBookDetails } from "@/lib/services/book-service";
 import { fetchReservationForBookApi } from "@/hooks/api/useReservations";
+import { fetchSavedStatusApi } from "@/hooks/api/useSavedBooks";
 import { fetchEligibleLoanApi } from "@/hooks/api/useFeedback";
 import { BookDetailView } from "@/components/modules/books/book-detail-view";
 import { AppShellLayout } from "@/components/shared/app-shell-layout";
@@ -54,10 +55,11 @@ export default async function BookDetailPage({ params }: PageProps) {
   const { userId, getToken } = await auth();
   const token = userId ? await getToken() : null;
 
-  const [book, existingReservation, eligibleLoan] = await Promise.all([
+  const [book, holdState, eligibleLoan, isSaved] = await Promise.all([
     getBookDetails(id),
     userId ? fetchReservationForBookApi(id, token) : Promise.resolve(null),
     userId ? fetchEligibleLoanApi(id, token) : Promise.resolve(null),
+    userId ? fetchSavedStatusApi(id, token) : Promise.resolve(false),
   ]);
 
   if (!book) {
@@ -113,7 +115,9 @@ export default async function BookDetailPage({ params }: PageProps) {
         <BookDetailView
           book={book}
           isSignedIn={!!userId}
-          existingReservationId={existingReservation?.id}
+          hold={holdState?.hold ?? null}
+          waitingCount={holdState?.waitingCount ?? 0}
+          isSaved={isSaved}
           eligibleLoanIdForFeedback={eligibleLoan?.loanId}
         />
       </div>

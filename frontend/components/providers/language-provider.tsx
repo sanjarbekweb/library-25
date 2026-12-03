@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, ReactNode } from "react";
 
 export type Language = "en" | "uz" | "ru";
 
@@ -166,6 +166,15 @@ const translations: Record<Language, Record<string, string>> = {
     navFeatures: "Features",
     navIntegrations: "Integrations",
     navReviews: "Reviews",
+    navHowItWorks: "How it works",
+    more: "More",
+    installApp: "Install app",
+    copiesOnShelf: "{available} of {total} on shelf",
+    suggestBook: "Suggest a Book",
+    purchaseRequests: "Purchase Requests",
+    allCopiesOut: "All copies are out",
+    expectedReturn: "Expected return",
+    mainNavigation: "Main navigation",
     navFaq: "FAQ",
     navContact: "Support",
     heroTitle: "Unified Campus Library Management Platform",
@@ -329,6 +338,15 @@ const translations: Record<Language, Record<string, string>> = {
     navFeatures: "Imkoniyatlar",
     navIntegrations: "Integratsiyalar",
     navReviews: "Fikrlar",
+    navHowItWorks: "Qanday ishlaydi",
+    more: "Yana",
+    installApp: "Ilovani o‘rnatish",
+    copiesOnShelf: "Javonda: {available} / {total}",
+    suggestBook: "Kitob taklif qilish",
+    purchaseRequests: "Xarid so'rovlari",
+    allCopiesOut: "Barcha nusxalar band",
+    expectedReturn: "Kutilayotgan qaytish",
+    mainNavigation: "Asosiy navigatsiya",
     navFaq: "Savol-Javob",
     navContact: "Yordam",
     heroTitle: "Yagona Maktab Kutubxonasini Boshqarish Tizimi",
@@ -492,6 +510,15 @@ const translations: Record<Language, Record<string, string>> = {
     navFeatures: "Возможности",
     navIntegrations: "Интеграции",
     navReviews: "Отзывы",
+    navHowItWorks: "Как это работает",
+    more: "Ещё",
+    installApp: "Установить приложение",
+    copiesOnShelf: "На полке: {available} из {total}",
+    suggestBook: "Предложить книгу",
+    purchaseRequests: "Заявки на покупку",
+    allCopiesOut: "Все экземпляры выданы",
+    expectedReturn: "Ожидаемый возврат",
+    mainNavigation: "Основная навигация",
     navFaq: "FAQ",
     navContact: "Поддержка",
     heroTitle: "Единая Платформа Управления Школьной Библиотекой",

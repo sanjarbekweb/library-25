@@ -13,9 +13,12 @@ import {
   X,
   PanelLeftClose,
   LogIn,
+  Lightbulb,
+  Inbox,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { LanguageToggle } from "@/components/shared/language-toggle";
+import { InstallAppButton } from "@/components/shared/install-app-button";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useSidebar } from "@/components/providers/sidebar-provider";
 import { cn } from "@/lib/utils";
@@ -67,6 +70,12 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
       icon: Bookmark,
       active: pathname.startsWith("/reservations"),
     },
+    {
+      label: t("suggestBook", "Suggest a Book"),
+      href: "/suggestions",
+      icon: Lightbulb,
+      active: pathname.startsWith("/suggestions"),
+    },
   ];
 
   const staffItems = isAssistantOrAdmin
@@ -82,6 +91,12 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
           href: "/assistant/desk",
           icon: ClipboardList,
           active: pathname.startsWith("/assistant/desk") || pathname === "/assistant",
+        },
+        {
+          label: t("purchaseRequests", "Purchase Requests"),
+          href: "/assistant/suggestions",
+          icon: Inbox,
+          active: pathname.startsWith("/assistant/suggestions"),
         },
       ]
     : [];
@@ -102,12 +117,14 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
       {/* Mobile overlay backdrop */}
       {mobileOpen && (
         <div
+          aria-hidden="true"
           className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs md:hidden"
           onClick={handleCloseMobile}
         />
       )}
 
       <aside
+        aria-label="libra25"
         className={cn(
           "fixed top-0 bottom-0 left-0 z-50 flex flex-col justify-between border-r border-border bg-card p-3.5 transition-all duration-300 ease-in-out md:translate-x-0 overflow-y-auto overflow-x-hidden",
           isCollapsed ? "md:w-[68px]" : "md:w-64",
@@ -160,7 +177,7 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
             <button
               type="button"
               onClick={handleCloseMobile}
-              className="p-1 rounded-lg text-muted-foreground hover:text-foreground md:hidden cursor-pointer ml-auto"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent md:hidden cursor-pointer ml-auto"
               aria-label="Close navigation"
             >
               <X className="h-5 w-5" />
@@ -309,6 +326,7 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
 
               <ThemeToggle isCollapsed={isCollapsed} />
               <LanguageToggle isCollapsed={isCollapsed} />
+              <InstallAppButton isCollapsed={isCollapsed} />
             </div>
           </nav>
         </div>

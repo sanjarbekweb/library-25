@@ -9,14 +9,14 @@ import { Button } from "@/components/ui/button";
 import { useUser, SignInButton } from "@clerk/nextjs";
 import { useLanguage } from "@/components/providers/language-provider";
 import { ClickSpark } from "@/components/ui/click-spark";
-import { UserPresenceAvatar } from "@/components/animate-ui/components/community/user-presence-avatar";
+import type { PublicLibraryStats } from "@/lib/api-client";
 import heroImg from "@/public/hero.png";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP);
 }
 
-export function LandingHero() {
+export function LandingHero({ stats }: { stats?: PublicLibraryStats | null }) {
   const { language } = useLanguage();
   const { isSignedIn, isLoaded, user } = useUser();
   const userRole = user?.publicMetadata?.role as string | undefined;
@@ -65,18 +65,29 @@ export function LandingHero() {
 
   const exploreText =
     language === "uz"
-      ? "batafsil."
+      ? "Imkoniyatlarni ko‘rish →"
       : language === "ru"
-      ? "подробнее."
-      : "explore.";
+      ? "Смотреть возможности →"
+      : "See how it works →";
 
-  const statsCount = "50K+";
-  const statsLabel =
-    language === "uz"
-      ? "faol kitobxonlar"
-      : language === "ru"
-      ? "читателей кампуса"
-      : "campus readers";
+  // Live counts from the catalog (never fabricated). Hidden entirely when unavailable.
+  const numberFormat = new Intl.NumberFormat(language === "ru" ? "ru-RU" : language === "uz" ? "uz-UZ" : "en-US");
+  const heroStats = stats
+    ? [
+        {
+          value: stats.titles,
+          label: language === "uz" ? "kitob nomlari" : language === "ru" ? "названий в каталоге" : "titles in the catalog",
+        },
+        {
+          value: stats.availableCopies,
+          label: language === "uz" ? "nusxa javonda" : language === "ru" ? "экземпляров на полке" : "copies on the shelf",
+        },
+        {
+          value: stats.readers,
+          label: language === "uz" ? "ro‘yxatdagi o‘quvchilar" : language === "ru" ? "читателей" : "registered readers",
+        },
+      ]
+    : [];
 
   // GSAP Orchestration with useGSAP
   useGSAP(
@@ -331,27 +342,27 @@ export function LandingHero() {
 
                 <a
                   href="#features"
-                  className="text-sm font-semibold text-muted-foreground dark:text-zinc-400 hover:text-foreground dark:hover:text-white transition-colors cursor-pointer"
+                  className="inline-flex items-center min-h-[44px] px-2 text-sm font-semibold text-muted-foreground dark:text-zinc-400 hover:text-foreground dark:hover:text-white transition-colors cursor-pointer"
                 >
                   {exploreText}
                 </a>
               </div>
 
-              {/* Social Proof & Metrics (50K / Live Presence Avatars) */}
-              <div className="hero-stats pt-6 sm:pt-8 flex flex-wrap items-center gap-5 sm:gap-6 max-w-xl border-t border-border/80 dark:border-white/10 will-change-transform">
-                <div className="space-y-0.5">
-                  <div className="text-3xl sm:text-4xl font-extrabold text-foreground dark:text-white tracking-tight font-display">
-                    {statsCount}
-                  </div>
-                  <div className="text-xs text-muted-foreground dark:text-zinc-400 font-medium">
-                    {statsLabel}
-                  </div>
-                </div>
-
-                <div className="py-1">
-                  <UserPresenceAvatar size="default" />
-                </div>
-              </div>
+              {/* Live collection metrics from the catalog API */}
+              {heroStats.length > 0 && (
+                <dl className="hero-stats pt-6 sm:pt-8 grid grid-cols-3 gap-4 sm:gap-8 max-w-xl border-t border-border/80 dark:border-white/10 will-change-transform">
+                  {heroStats.map((stat) => (
+                    <div key={stat.label} className="space-y-0.5 min-w-0">
+                      <dd className="text-2xl sm:text-4xl font-extrabold text-foreground dark:text-white tracking-tight font-display tabular-nums">
+                        {numberFormat.format(stat.value)}
+                      </dd>
+                      <dt className="text-[11px] sm:text-xs text-muted-foreground dark:text-zinc-400 font-medium leading-snug">
+                        {stat.label}
+                      </dt>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </div>
 
             {/* Right Column: 3D Ribbed Book Bloom Sculpture with Interactive Tilt */}
@@ -362,7 +373,7 @@ export function LandingHero() {
               {/* Ambient Multi-Layered Radial Spotlight Glow */}
               <div
                 ref={glowRef}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 sm:w-[420px] h-80 sm:h-[420px] bg-gradient-to-tr from-brand-blue/20 dark:from-brand-blue/30 via-purple-600/10 dark:via-purple-600/20 to-indigo-400/15 dark:to-indigo-400/20 rounded-full blur-[110px] pointer-events-none will-change-transform"
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 sm:w-[420px] h-80 sm:h-[420px] bg-gradient-to-tr from-brand-blue/20 dark:from-brand-blue/30 via-brand-blue/10 dark:via-brand-blue/15 to-brand-yellow/10 dark:to-brand-yellow/10 rounded-full blur-[110px] pointer-events-none will-change-transform"
               />
 
               {/* Interactive 3D Tilt Container (Receives direct cursor events) */}

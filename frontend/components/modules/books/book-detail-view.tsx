@@ -10,23 +10,29 @@ import {
 } from "lucide-react";
 import { BookDetails } from "@/lib/services/book-service";
 import { ReserveButton } from "./reserve-button";
+import { SaveBookButton } from "./save-book-button";
+import type { BookHoldState } from "@/hooks/api/useReservations";
 import { CopyAvailabilityBadge } from "@/components/modules/catalog/copy-availability-badge";
 import { ReviewsList } from "./reviews-list";
-import { ImageWithLoader } from "@/components/shared/image-with-loader";
+import { BookCover } from "@/components/shared/book-cover";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/providers/language-provider";
 
 interface BookDetailViewProps {
   book: BookDetails;
   isSignedIn?: boolean;
-  existingReservationId?: string | null;
+  hold?: BookHoldState["hold"];
+  waitingCount?: number;
+  isSaved?: boolean;
   eligibleLoanIdForFeedback?: string | null;
 }
 
 export function BookDetailView({
   book,
   isSignedIn = false,
-  existingReservationId,
+  hold = null,
+  waitingCount = 0,
+  isSaved = false,
   eligibleLoanIdForFeedback,
 }: BookDetailViewProps) {
   const { t, language } = useLanguage();
@@ -67,14 +73,15 @@ export function BookDetailView({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 p-4 sm:p-6 md:p-8">
           {/* Left Column: Cover Showcase */}
           <div className="md:col-span-4 lg:col-span-3 flex flex-col items-center">
-            <div className="relative aspect-[3/4] w-full max-w-[260px] rounded-2xl bg-muted overflow-hidden border border-border shadow-md">
-              <ImageWithLoader
-                src={book.coverImageUrl || ""}
-                alt={`Cover image of "${book.title}" by ${book.author}`}
-                fill
-                priority
-                sizes="(max-width: 768px) 100vw, 300px"
-                className="object-cover"
+            <div className="w-full max-w-[220px] sm:max-w-[260px]">
+              <BookCover
+                title={book.title}
+                author={book.author}
+                isbn={book.isbn}
+                coverImageUrl={book.coverImageUrl}
+                preload
+                sizes="(max-width: 768px) 60vw, 260px"
+                className="rounded-2xl border border-border shadow-md"
               />
             </div>
 
@@ -154,9 +161,12 @@ export function BookDetailView({
                 bookId={book.id}
                 bookTitle={book.title}
                 availableCopiesCount={book.copyBreakdown.available}
-                existingReservationId={existingReservationId}
+                hold={hold}
+                waitingCount={waitingCount}
                 isSignedIn={isSignedIn}
               />
+
+              {isSignedIn && <SaveBookButton bookId={book.id} initialSaved={isSaved} />}
 
               <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium px-3 py-2 rounded-xl bg-muted/50 border border-border/50">
                 <Building2 className="h-4 w-4 text-brand-blue shrink-0" />
@@ -174,8 +184,8 @@ export function BookDetailView({
           <span className="text-muted-foreground">{t("totalCopies")}:</span>
           <span className="font-bold">{book.copyBreakdown.total}</span>
         </div>
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-blue/10 text-brand-blue border border-brand-blue/20 dark:text-blue-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-brand-blue" />
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 dark:text-emerald-400">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           <span className="font-medium">{t("availableCopies")}:</span>
           <span className="font-bold">{book.copyBreakdown.available}</span>
         </div>

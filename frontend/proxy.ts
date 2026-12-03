@@ -6,6 +6,7 @@ const isPublicRoute = createRouteMatcher([
   "/books(.*)",
   "/sign-in(.*)",
   "/sign-up(.*)",
+  "/offline",
   "/api/webhooks/clerk(.*)",
 ]);
 
@@ -17,7 +18,9 @@ export default clerkMiddleware(async (auth, request) => {
 
 export const config = {
   matcher: [
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|json|webmanifest|ttf|woff2?|ico|csv|docx?|xlsx?|zip)).*)",
+    // Static files (images, icons, the service worker, the manifest) bypass auth so the
+    // favicon, PWA icons and public images load for signed-out visitors.
+    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|json|webmanifest|ttf|woff2?|ico|png|jpe?g|gif|svg|webp|avif|txt|xml|csv|docx?|xlsx?|zip)).*)",
     "/(api|trpc)(.*)",
   ],
 };

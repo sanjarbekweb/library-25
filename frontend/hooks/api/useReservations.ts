@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@clerk/nextjs';
+import { apiRequest } from '@/lib/api/request';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
@@ -26,7 +27,9 @@ export interface StudentReservationItem {
   coverImageUrl: string | null;
   category: string;
   copyBarcode: string | null;
-  status: "PENDING" | "FULFILLED" | "CANCELLED" | "EXPIRED";
+  status: "PENDING" | "WAITING" | "FULFILLED" | "CANCELLED" | "EXPIRED";
+  /** 1-based place in the title's waitlist; null unless status is WAITING. */
+  queuePosition: number | null;
   expiresAt: string | Date;
   createdAt: string | Date;
 }
@@ -47,7 +50,23 @@ export async function fetchMyReservationsApi(token: string | null): Promise<Stud
   return json.data;
 }
 
-export async function fetchReservationForBookApi(bookId: string, token: string | null) {
+export interface BookHoldState {
+  hold: { id: string; status: "PENDING" | "WAITING"; expiresAt: string; queuePosition: number | null } | null;
+  /** Readers currently in this title's waitlist. */
+  waitingCount: number;
+}
+
+/** Joins the waitlist for a title whose copies are all on loan or on hold. */
+export async function joinWaitlistApi(bookId: string, token: string | null) {
+  return apiRequest<{ id: string; status: "PENDING" | "WAITING"; queuePosition: number | null }>("/reservations/waitlist", {
+    method: "POST",
+    token,
+    body: { bookId },
+    fallbackMessage: "We couldn't add you to the waitlist. Try again in a moment.",
+  });
+}
+
+export async function fetchReservationForBookApi(bookId: string, token: string | null): Promise<BookHoldState | null> {
   if (!token) return null;
   const url = `${API_URL}/reservations/book/${bookId}`;
   const res = await fetch(url, {
@@ -75,7 +94,7 @@ export async function requestReservationApi(data: CreateReservationDto, token: s
   const json = await res.json();
   if (!res.ok) {
     const err = new Error(json?.error?.message || 'Reservation failed');
-    (err as any).code = json?.error?.code;
+    (err as Error & { code?: string }).code = json?.error?.code;
     throw err;
   }
   return json;
@@ -94,7 +113,7 @@ export async function cancelReservationApi(data: CancelReservationDto, token: st
   const json = await res.json();
   if (!res.ok) {
     const err = new Error(json?.error?.message || 'Cancellation failed');
-    (err as any).code = json?.error?.code;
+    (err as Error & { code?: string }).code = json?.error?.code;
     throw err;
   }
   return json;

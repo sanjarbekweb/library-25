@@ -3,6 +3,7 @@
 import { SidebarProvider, useSidebar } from "@/components/providers/sidebar-provider";
 import { AppSidebar } from "@/components/shared/app-sidebar";
 import { AppHeader } from "@/components/shared/app-header";
+import { MobileTabBar } from "@/components/shared/mobile-tab-bar";
 import { cn } from "@/lib/utils";
 
 interface AppShellLayoutProps {
@@ -30,13 +31,16 @@ function AppShellContent({ children, rightPanel }: AppShellLayoutProps) {
 
         {/* Content Body & Optional Right Panel */}
         <div className="flex flex-1 min-w-0">
-          <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+          {/* Bottom padding on phones keeps content clear of the tab bar (incl. the home-indicator inset). */}
+          <main className="flex-1 min-w-0 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 md:pb-8 lg:p-8 space-y-6">
             {children}
           </main>
 
           {rightPanel && rightPanel}
         </div>
       </div>
+
+      <MobileTabBar />
     </div>
   );
 }

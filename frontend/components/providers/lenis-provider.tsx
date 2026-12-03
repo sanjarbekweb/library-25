@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { ReactLenis, useLenis } from "lenis/react";
 import "lenis/dist/lenis.css";
 import { ReactNode } from "react";
@@ -70,14 +70,31 @@ function LenisScrollbarSync() {
   return null;
 }
 
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToMotionPreference(callback: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
+
 export function LenisProvider({ children }: LenisProviderProps) {
+  // Reduced-motion users get native scrolling. Read through useSyncExternalStore so the server
+  // and the hydrating client render the same tree (a `typeof window` branch here caused a
+  // hydration mismatch), and the setting updates live if the OS preference changes.
+  const prefersReducedMotion = useSyncExternalStore(
+    subscribeToMotionPreference,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+
   return (
     <ReactLenis
       root
       options={{
-        duration: 0.9,
+        duration: prefersReducedMotion ? 0 : 0.9,
         easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        smoothWheel: true,
+        smoothWheel: !prefersReducedMotion,
         wheelMultiplier: 1,
         touchMultiplier: 1.2,
         autoToggle: true,

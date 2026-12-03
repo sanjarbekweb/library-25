@@ -26,7 +26,7 @@ export function CopyAvailabilityBadge({
       className={cn(
         "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap tracking-tight transition-colors shadow-2xs border",
         isAvailable
-          ? "bg-brand-blue/10 text-brand-blue border-brand-blue/20 dark:text-blue-400"
+          ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:text-emerald-400"
           : "bg-muted text-muted-foreground border-border",
         className
       )}
@@ -34,24 +34,26 @@ export function CopyAvailabilityBadge({
       <span
         className={cn(
           "h-1.5 w-1.5 rounded-full shrink-0",
-          isAvailable ? "bg-brand-blue" : "bg-muted-foreground/60"
+          isAvailable ? "bg-emerald-500" : "bg-muted-foreground/60"
         )}
       />
+      {/* Always a full sentence: a bare "6/6" was ambiguous, and when nothing was on the
+          shelf the phone layout showed "total/total", which read as fully available. */}
       {isAvailable ? (
         <span className="truncate">
-          <span className="hidden sm:inline">{availableCount}/{totalCount} {t("available")}</span>
-          <span className="sm:hidden">{availableCount}/{totalCount}</span>
+          {t("copiesOnShelf", "{available} of {total} on shelf")
+            .replace("{available}", String(availableCount))
+            .replace("{total}", String(totalCount))}
         </span>
       ) : nextAvailableDate ? (
         <span className="truncate flex items-center gap-1 text-xs">
-          <Calendar className="h-3 w-3 shrink-0" />
-          <span>{format(new Date(nextAvailableDate), "MMM d")}</span>
+          <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span>
+            {t("expectedReturn", "Expected return")} {format(new Date(nextAvailableDate), "MMM d")}
+          </span>
         </span>
       ) : (
-        <span className="truncate">
-          <span className="hidden sm:inline">{t("onHold")}</span>
-          <span className="sm:hidden">{totalCount}/{totalCount}</span>
-        </span>
+        <span className="truncate">{t("allCopiesOut", "All copies are out")}</span>
       )}
     </span>
   );
