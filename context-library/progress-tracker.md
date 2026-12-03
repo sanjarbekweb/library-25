@@ -452,3 +452,114 @@ Earlier decisions below are preserved. Current architecture.md supersedes free-t
 - Preserved the prohibition on production provisioning, destructive production work and fabricated qualification evidence.
 - Replaced the remaining Docker/Compose deliverable with provider-neutral process, proxy and deployment guidance. No Docker artifact was added.
 - Documentation validation: local links and directive references inspected; `git diff --check` passed. No application code, schema or migration was changed in this documentation session.
+
+## Session Notes — 2026-12-03 Hardening, Mobile UX and PWA
+
+**Backend: correctness and loopholes**
+- Lapsed holds are now expired for the whole book or copy, not only for the requesting student (`repositories/holdExpiry.ts`, SYSTEM actor `hold-expiry`, `RESERVATION_EXPIRED` audit). This fixes copies stuck RESERVED by another student's lapsed hold.
+- A student can hold at most 5 titles at once (`MAX_ACTIVE_HOLDS_PER_STUDENT`), enforced under a per-student advisory lock; 409 `HOLD_LIMIT_REACHED`.
+- Checkout fulfils each pending hold individually and releases any other copy that hold had reserved, with a `RESERVATION_FULFILLED` audit. A RESERVED copy can no longer be checked out to a student who is not the holder.
+- Check-in status is limited to AVAILABLE, MAINTENANCE or LOST. Ids and query strings are trimmed and length-capped. Hold dates must parse.
+- The user-role advisory lock is no longer inside try/catch, which aborted the transaction on failure. Last-admin protection only counts active admins.
+- `syncUser` reads the profile from Clerk instead of trusting the request body. Role and status changes are mirrored to Clerk publicMetadata (`IdentitySyncService`).
+- Book create and add-copy now write DomainAudit and BookHistory rows with the actor. Feedback records `actorRole`; public reviews show only the reviewer's last-name initial.
+- Security headers, an API rate limit (300/min, contact form 10 per 10 min), and `Cache-Control: private, no-store` on personal endpoints. Telegram calls time out after 8s and return 503 or 502. Prisma P2003 maps to 409.
+- New public `GET /api/v1/stats/public` endpoint, cached for 60s.
+
+**Frontend: UX, design and PWA**
+- Fixed the Lenis hydration mismatch.
+- `BookCover` order: stored cover, then Open Library by ISBN, then a typographic brand cover. Unsplash stock photos are skipped. Used in the catalog and on book detail.
+- Catalog cards show real availability ("N on shelf" / "All copies out"). Added Newest / A–Z / Z–A sort, kept in the URL.
+- The book detail badge always shows a full localized sentence. Before, a fully loaned-out title showed "total/total" on phones.
+- Landing page:
+  - Live stats instead of the invented "50K+".
+  - "How borrowing works", for students and librarians in EN, UZ and RU, replaces fabricated testimonials.
+  - The glow uses the brand palette.
+- Mobile navigation: a bottom tab bar with Discover, My Library, Holds, Circulation (staff) and More, with safe-area padding. The drawer closes with Escape and locks page scroll while open.
+- New brand mark, PNG and SVG icons, and favicon. `proxy.ts` no longer redirects static images to sign-in.
+- PWA: manifest with shortcuts and a maskable icon, offline page, install button, and service worker `public/sw.js`. The service worker never caches HTML pages or API responses (school devices are shared); it caches only hashed static files, icons and covers.
+
+**Verification**
+- Backend `npm run check` (lint, typecheck, 21 tests, build) passes.
+- Integration suite on the isolated `_test` database: 11/11 pass, including 4 new tests for holds and checkout.
+- Frontend `tsc --noEmit` is clean, ESLint is clean on changed files, and `next build` succeeds.
+- Production preview: the service worker activates, and its caches contain no reader pages.
+- Browser at 375px and desktop: no horizontal overflow on catalog or book detail; the real covers and availability counts render.
+
+**Not done**
+- Sort by rating needs backend support.
+- The legacy frontend Prisma services and the large components remain as planned in U-15 to U-22.
+- Nothing has been committed.
+
+## Session Notes — 2026-12-03 Library Features: Waitlist, Renewals, Want to Read, Purchase Requests
+
+**Research basis.** Koha OPAC (patron summary, renewals, holds, reading history, lists, "Suggest for purchase") and school-library vendors (Follett, OpenEduCat, Edumerge, Biblionix: online renewals, FIFO hold queues that block renewals, due-date reminders). Mobile patterns from Dribbble and Mobbin's public pages: action-item lists, cover-led horizontal shelves, thumb-reach primary actions. Mobbin and Pinterest need a login to see full screens.
+
+**Backend: new features**
+- **Waitlist.** `ReservationStatus.WAITING`, handled in `repositories/holdQueue.ts`:
+  - When a copy becomes free it is offered to the oldest active entry before it appears on the shelf, then set aside for 3 days.
+  - A copy becomes free on: check-in, an expired hold, a cancelled hold, the extra copy released at checkout, or a new copy added.
+  - Each set-aside is logged as `RESERVED` with the SYSTEM actor `hold-queue`.
+  - `POST /reservations/waitlist`. It refuses when a copy is on the shelf (`COPIES_AVAILABLE`), when the reader already holds or is waiting for the title, or when they are already borrowing it.
+  - Waitlist entries count toward the 5-hold limit, under the same per-student lock.
+  - Joining or leaving is audited in DomainAudit as `WAITLIST_JOIN` / `WAITLIST_LEAVE`.
+  - `GET /reservations/book/:id` now returns `{hold, waitingCount}` including the reader's place in line; the student list includes `queuePosition`.
+- **Renewals.** `POST /loans/:id/renew`; `Loan.renewalCount`; up to 2 renewals of +14 days each.
+  - Refused when the loan is overdue, at the limit, or when another reader is waiting (checked inside the same transaction).
+  - A race-safe check on due date and count means parallel renewals apply only once.
+  - Logged in BookHistory as `RENEWED` and in DomainAudit as `LOAN RENEW`.
+  - Students can renew only their own loans; staff can renew any.
+  - My Library shows `renewalsLeft` and `renewBlockedReason` for each loan.
+- **Want to read.** `SavedBook` table. `GET/PUT/DELETE /saved[/:bookId]`. Saving twice is harmless, the list holds up to 200 books, and it shows live availability.
+- **Purchase suggestions.** `PurchaseSuggestion` and `SuggestionStatus`.
+  - Students: up to 3 pending; duplicates are refused, and so are titles already in the catalog (`ALREADY_IN_CATALOG` with the `bookId`).
+  - Staff: queue, status filter, paging, and decisions. Allowed moves are PENDING→ORDERED/ADDED/DECLINED and ORDERED→ADDED/DECLINED. Declining requires a reason.
+  - A race-safe check on status means only one decision applies; every decision is audited.
+- **Account summary.** `GET /account/summary`: overdue, due within 3 days, next due date, holds ready and pickup deadline, waitlist places, saved count, pending suggestions.
+- Every new personal route sends `Cache-Control: private, no-store`.
+- **Migration** `prisma/migrations/04_waitlist_renewals_saved_books_suggestions.sql`: additive, can be re-run, plus a partial index for the waitlist order. The frontend schema copy is synced.
+
+**Frontend**
+- Book page:
+  - The Reserve button now covers four states: available, waiting (with place in line and a Leave Waitlist button), ready for pickup, and no copies (Join Waitlist, plus how many readers are waiting).
+  - New "Want to Read" toggle.
+  - The Available inventory chip is now emerald, matching the badge.
+- My Library:
+  - "Needs your attention" list: overdue, ready for pickup, due soon, on a waitlist.
+  - Renew button on each loan, with a plain explanation when renewal isn't possible.
+  - Horizontal "Want to read" shelf.
+  - Typographic covers, with a compact version for small thumbnails.
+- Holds: ready-for-pickup holds first, then waitlist places (#N in line); Leave Waitlist.
+- New `/suggestions` page (form and status history) and staff `/assistant/suggestions` review queue; both linked in the sidebar.
+- Shared helper `lib/api/request.ts` for API calls and error codes.
+- Touch targets are at least 44px; all copy is in EN, UZ and RU on the student screens.
+
+**Verification**
+- Backend `npm run check`: lint, typecheck, 26 unit tests, build — all pass.
+- Integration on the `_test` database: 20/20, including 9 new tests (waitlist order and handoff, lapsed pickup passes to the next reader, new copy serves the line, joining rules, renewal limit, parallel renewals and waitlist block, saved books, suggestion transitions and race, account summary).
+- Migration applied twice to `library_test` (shown re-runnable). The only drift from the schema is migration 03's index drops, which were never applied there.
+- Frontend `tsc` is clean, lint is clean on touched files, and `next build` succeeds.
+- Browser at 375px: book page has no overflow; `/suggestions` redirects signed-out visitors.
+
+**Not done or open**
+- Migration 04 is **not applied to the shared Supabase development database** (waiting for approval). Until it is, signed-in pages that read loans (My Library) will fail against that database.
+- Signed-in screens were not checked in the browser (no signed-in session in the preview).
+- Staff review screen copy is English only.
+- No due-date reminder notifications yet: this needs a scheduled job (plan D10, Vercel Cron).
+- Nothing has been committed.
+
+### Update — 2026-12-03: migration 04 applied to the shared development database (approved by the user)
+- Applied `04_waitlist_renewals_saved_books_suggestions.sql` to the Supabase development database (13 statements, run one at a time without a wrapping transaction). Checked afterwards:
+  - `loans.renewalCount` is present;
+  - `saved_books` and `purchase_suggestions` are present;
+  - the new values `WAITING`, `RENEWED` and `PURCHASE_SUGGESTION` are present;
+  - `reservations_waitlist_idx` is present;
+  - the existing 15 loans are unchanged.
+- Read-only smoke check on that database: student loans, account summary, saved list and staff suggestion queue all ran without errors.
+- **Drift found (existed before this work):** `prisma migrate diff` shows the development database differs from `schema.prisma` in ways unrelated to migration 04:
+  - `book_history.actorId` is NOT NULL;
+  - about 16 schema indexes are missing, including `reservations_studentId_status_expiresAt_idx` and `loans_bookCopyId_status_idx`;
+  - several indexes have legacy `idx_*` names;
+  - the default for `updatedAt` differs on outbox/worker tables.
+- The NOT NULL on `actorId` broke SYSTEM-attributed audits: hold expiry and waitlist hand-off would have failed and rolled back check-ins and hold placements. Fixed by `05_book_history_system_actor_nullable.sql`, applied to the development database with the user's approval on 2026-12-03. Checked afterwards: `actorId` accepts NULL; a SYSTEM audit insert succeeds (tested inside a rolled-back transaction, so no row remains); the existing 69 history rows are unchanged.
+- The missing indexes and legacy names are a separate performance cleanup and have not been started.
