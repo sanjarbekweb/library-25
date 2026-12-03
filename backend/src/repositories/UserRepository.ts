@@ -131,11 +131,9 @@ export class UserRepository {
 
   async updateRole(targetUserId: string, newRole: UserRole, actor: User) {
     return prisma.$transaction(async (tx) => {
-      try {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('admin_role_mutation_lock'))`;
-      } catch {
-        // Fallback if advisory locks unsupported in test
-      }
+      // Serializes every role/status change so two admins cannot demote each other at once.
+      // Must not be wrapped in try/catch: a failed statement aborts the PostgreSQL transaction.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('admin_role_mutation_lock'))`;
 
       const target = await tx.user.findFirst({
         where: { OR: [{ id: targetUserId }, { clerkId: targetUserId }] },
@@ -149,7 +147,9 @@ export class UserRepository {
         throw new Error("CANNOT_DEMOTE_SELF");
       }
 
-      if (target.role === UserRole.ADMIN && newRole !== UserRole.ADMIN) {
+      // Only an active admin counts toward the "at least one admin" guarantee; demoting an
+      // already-deactivated admin never removes the last working administrator.
+      if (target.role === UserRole.ADMIN && target.isActive && newRole !== UserRole.ADMIN) {
         const activeAdmins = await tx.user.count({
           where: { role: UserRole.ADMIN, isActive: true },
         });
@@ -181,11 +181,9 @@ export class UserRepository {
 
   async toggleStatus(targetUserId: string, isActive: boolean, actor: User) {
     return prisma.$transaction(async (tx) => {
-      try {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('admin_role_mutation_lock'))`;
-      } catch {
-        // Fallback if advisory locks unsupported in test
-      }
+      // Serializes every role/status change so two admins cannot demote each other at once.
+      // Must not be wrapped in try/catch: a failed statement aborts the PostgreSQL transaction.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('admin_role_mutation_lock'))`;
 
       const target = await tx.user.findFirst({
         where: { OR: [{ id: targetUserId }, { clerkId: targetUserId }] },
@@ -199,7 +197,7 @@ export class UserRepository {
         throw new Error("CANNOT_DEACTIVATE_SELF");
       }
 
-      if (target.role === UserRole.ADMIN && !isActive) {
+      if (target.role === UserRole.ADMIN && target.isActive && !isActive) {
         const activeAdmins = await tx.user.count({
           where: { role: UserRole.ADMIN, isActive: true },
         });

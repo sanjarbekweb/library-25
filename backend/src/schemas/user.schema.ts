@@ -2,7 +2,7 @@ import { z } from "zod";
 import { UserRole } from "@prisma/client";
 
 export const adminUserQuerySchema = z.object({
-  query: z.string().optional().default(""),
+  query: z.string().trim().max(100).optional().default(""),
   role: z.enum(["ALL", "STUDENT", "ASSISTANT", "ADMIN"]).optional().default("ALL"),
   status: z.enum(["ALL", "ACTIVE", "INACTIVE"]).optional().default("ALL"),
   page: z.coerce.number().int().min(1).default(1),

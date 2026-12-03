@@ -45,6 +45,7 @@ enum ReservationStatus {
   FULFILLED
   CANCELLED
   EXPIRED
+  WAITING // In the title's waitlist: no copy allocated yet, served first-come first-served
 }
 
 enum HistoryAction {
@@ -59,6 +60,7 @@ enum HistoryAction {
   STATUS_CHANGE
   LOST
   MAINTENANCE
+  RENEWED
 }
 
 enum DomainEntityType {
@@ -70,6 +72,14 @@ enum DomainEntityType {
   LOAN
   INTEGRATION
   SYSTEM
+  PURCHASE_SUGGESTION
+}
+
+enum SuggestionStatus {
+  PENDING // Waiting for a librarian's review
+  ORDERED // Accepted; the library is acquiring it
+  ADDED // Now in the catalog
+  DECLINED // Not acquired; reviewNote explains why
 }
 
 enum OutboxStatus {
@@ -96,15 +106,16 @@ model User {
   updatedAt DateTime @updatedAt
 
   // Relations
-  heldCopies     BookCopy[]    @relation("CurrentHolder")
-  loans          Loan[]        @relation("StudentLoans")
-  assistedLoans  Loan[]        @relation("AssistantLoans")
-  reservations   Reservation[]
-  feedbacks      Feedback[]
-  historyActions BookHistory[] @relation("HistoryActor")
+  heldCopies          BookCopy[]           @relation("CurrentHolder")
+  loans               Loan[]               @relation("StudentLoans")
+  assistedLoans       Loan[]               @relation("AssistantLoans")
+  reservations        Reservation[]
+  feedbacks           Feedback[]
+  historyActions      BookHistory[]        @relation("HistoryActor")
+  savedBooks          SavedBook[]
+  suggestions         PurchaseSuggestion[] @relation("SuggestedBy")
+  reviewedSuggestions PurchaseSuggestion[] @relation("SuggestionReviewer")
 
-  @@index([clerkId])
-  @@index([email])
   @@index([role])
   @@index([createdAt])
   @@index([role, isActive])
@@ -128,11 +139,11 @@ model Book {
   copies       BookCopy[]
   reservations Reservation[]
   feedbacks    Feedback[]
+  savedBy      SavedBook[]
 
   @@index([title])
   @@index([author])
   @@index([category])
-  @@index([isbn])
   @@index([createdAt])
   @@index([category, createdAt])
   @@map("books")
@@ -159,7 +170,6 @@ model BookCopy {
 
   @@index([bookId])
   @@index([status])
-  @@index([barcode])
   @@index([currentHolderId])
   @@index([bookId, status])
   @@map("book_copies")
@@ -167,16 +177,17 @@ model BookCopy {
 
 /// Loan record tracking a checkout/return cycle.
 model Loan {
-  id          String     @id @default(cuid())
-  bookCopyId  String
-  studentId   String
-  assistantId String
-  borrowedAt  DateTime   @default(now())
-  dueDate     DateTime
-  returnedAt  DateTime?
-  status      LoanStatus @default(ACTIVE)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id           String     @id @default(cuid())
+  bookCopyId   String
+  studentId    String
+  assistantId  String
+  borrowedAt   DateTime   @default(now())
+  dueDate      DateTime
+  returnedAt   DateTime?
+  status       LoanStatus @default(ACTIVE)
+  renewalCount Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   // Relations
   bookCopy  BookCopy  @relation(fields: [bookCopyId], references: [id], onDelete: Cascade)
@@ -206,9 +217,9 @@ model BookHistory {
   bookCopyId    String
   action        HistoryAction
   actorType     String        @default("USER") // USER | SYSTEM
-  actorId       String?       // Foreign key to User when actorType is USER
-  systemActor   String?       // Service principal identifier when actorType is SYSTEM
-  actorRole     String?       // Role snapshot at event time
+  actorId       String? // Foreign key to User when actorType is USER
+  systemActor   String? // Service principal identifier when actorType is SYSTEM
+  actorRole     String? // Role snapshot at event time
   previousState String?
   newState      String?
   notes         String?       @db.Text
@@ -236,9 +247,9 @@ model DomainAudit {
   entityId      String
   action        String
   actorType     String           @default("USER") // USER | SYSTEM
-  actorId       String?          // User ID if USER
-  systemActor   String?          // Service principal identifier if SYSTEM
-  actorRole     String?          // Role snapshot at event time
+  actorId       String? // User ID if USER
+  systemActor   String? // Service principal identifier if SYSTEM
+  actorRole     String? // Role snapshot at event time
   beforeState   Json?
   afterState    Json?
   correlationId String?
@@ -279,6 +290,45 @@ model Reservation {
   @@index([bookId, status])
   @@index([bookCopyId, status])
   @@map("reservations")
+}
+
+/// A student's private "Want to read" shelf.
+model SavedBook {
+  id        String   @id @default(cuid())
+  studentId String
+  bookId    String
+  createdAt DateTime @default(now())
+
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  book    Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, bookId])
+  @@index([studentId, createdAt])
+  @@index([bookId])
+  @@map("saved_books")
+}
+
+/// A reader's request that the library acquire a title it does not hold.
+model PurchaseSuggestion {
+  id           String           @id @default(cuid())
+  studentId    String
+  title        String
+  author       String
+  isbn         String?
+  note         String?          @db.Text
+  status       SuggestionStatus @default(PENDING)
+  reviewedById String?
+  reviewNote   String?          @db.Text
+  reviewedAt   DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  student    User  @relation("SuggestedBy", fields: [studentId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("SuggestionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([studentId, createdAt])
+  @@map("purchase_suggestions")
 }
 
 /// Verified post-loan feedback (one per loan) or direct book review.

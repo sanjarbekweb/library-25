@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ReservationService } from '../services/ReservationService';
-import { createReservationSchema, cancelReservationSchema } from '../schemas/reservation.schema';
+import { createReservationSchema, cancelReservationSchema, joinWaitlistSchema } from '../schemas/reservation.schema';
 
 const reservationService = new ReservationService();
 
@@ -9,6 +9,16 @@ export class ReservationController {
     try {
       const input = createReservationSchema.parse(req.body);
       const result = await reservationService.createReservation(input, req.user!);
+      res.status(201).json({ ok: true, data: result });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async joinWaitlist(req: Request, res: Response, next: NextFunction) {
+    try {
+      const input = joinWaitlistSchema.parse(req.body);
+      const result = await reservationService.joinWaitlist(input, req.user!);
       res.status(201).json({ ok: true, data: result });
     } catch (error) {
       next(error);

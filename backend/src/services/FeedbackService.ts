@@ -17,9 +17,12 @@ export class FeedbackService {
     }
 
     try {
-      const result = await this.repository.createFeedback(input, actor.id);
+      const result = await this.repository.createFeedback(input, actor);
       return result;
     } catch (err: unknown) {
+      if (errorMessage(err) === "BOOK_NOT_FOUND") {
+        throw new ApiError(404, "This title is no longer in the catalog.", "BOOK_NOT_FOUND");
+      }
       if (errorMessage(err) === "INVALID_LOAN") {
         throw new ApiError(400, "The specified borrowing loan does not qualify for feedback", "INVALID_LOAN");
       }

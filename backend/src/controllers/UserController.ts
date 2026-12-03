@@ -57,8 +57,10 @@ export class UserController {
 
   async syncUser(req: Request, res: Response, next: NextFunction) {
     try {
+      // Self-service only: identity and role always come from the verified session,
+      // never from the request body (prevents self-promotion and profile takeover).
       const input = syncUserSchema.parse(req.body);
-      const result = await userService.syncUser(input);
+      const result = await userService.syncUser(input, req.user!);
       res.json({ ok: true, data: result });
     } catch (error) {
       next(error);

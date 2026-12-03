@@ -1,6 +1,8 @@
 import prisma from "../utils/prisma";
 import { CheckoutInput, CheckinInput } from "../schemas/circulation.schema";
-import { User, Prisma, CopyStatus, CopyCondition, HistoryAction } from "@prisma/client";
+import { User, Prisma, CopyStatus, CopyCondition, HistoryAction, ReservationStatus } from "@prisma/client";
+import { expireLapsedHolds } from "./holdExpiry";
+import { offerCopyToWaitlist } from "./holdQueue";
 
 export class CirculationRepository {
   async findStudentById(studentId: string) {
@@ -13,6 +15,10 @@ export class CirculationRepository {
     return prisma.user.findUnique({
       where: { id: assistantId },
     });
+  }
+
+  async releaseLapsedHoldsForCopy(bookCopyId: string) {
+    return prisma.$transaction((tx) => expireLapsedHolds(tx, { bookCopyId }));
   }
 
   async findCopyByBarcodeOrId(copyIdOrBarcode: string) {
@@ -76,17 +82,41 @@ export class CirculationRepository {
         },
       });
 
-      await tx.reservation.updateMany({
-        where: {
-          studentId: student.id,
-          bookId: copy.bookId,
-          status: "PENDING",
-        },
-        data: {
-          status: "FULFILLED",
-          bookCopyId: copy.id,
-        },
+      // Fulfil the student's holds on this title. A hold may have reserved a different copy
+      // than the one handed over; that copy must go back on the shelf, or it stays RESERVED
+      // with no live hold and disappears from availability.
+      const pendingHolds = await tx.reservation.findMany({
+        // Includes waitlist entries: once the reader has the book, their place in line is done.
+        where: { studentId: student.id, bookId: copy.bookId, status: { in: [ReservationStatus.PENDING, ReservationStatus.WAITING] } },
+        select: { id: true, bookCopyId: true },
       });
+
+      for (const hold of pendingHolds) {
+        const fulfilled = await tx.reservation.updateMany({
+          where: { id: hold.id, status: { in: [ReservationStatus.PENDING, ReservationStatus.WAITING] } },
+          data: { status: ReservationStatus.FULFILLED, bookCopyId: copy.id },
+        });
+        if (fulfilled.count === 0 || !hold.bookCopyId || hold.bookCopyId === copy.id) continue;
+
+        const released = await tx.bookCopy.updateMany({
+          where: { id: hold.bookCopyId, status: CopyStatus.RESERVED, currentHolderId: student.id },
+          data: { status: CopyStatus.AVAILABLE, currentHolderId: null, version: { increment: 1 } },
+        });
+        if (released.count > 0) {
+          await tx.bookHistory.create({
+            data: {
+              bookCopyId: hold.bookCopyId,
+              action: HistoryAction.RESERVATION_FULFILLED,
+              actorId: assistant.id,
+              actorRole: assistant.role,
+              previousState: CopyStatus.RESERVED,
+              newState: CopyStatus.AVAILABLE,
+              notes: `Hold fulfilled with copy ${copy.barcode}; this reserved copy returned to the shelf.`,
+            },
+          });
+          await offerCopyToWaitlist(tx, { id: hold.bookCopyId, bookId: copy.bookId });
+        }
+      }
 
       await tx.bookHistory.create({
         data: {
@@ -159,14 +189,21 @@ export class CirculationRepository {
         },
       });
 
+      // A copy back on the shelf goes to the next reader on the waitlist first.
+      const waitlistOffer =
+        targetStatus === CopyStatus.AVAILABLE
+          ? await offerCopyToWaitlist(tx, { id: copy.id, bookId: copy.bookId }, now)
+          : null;
+
       return {
         loanId: activeLoan.id,
         copyBarcode: copy.barcode,
         bookTitle: copy.book.title,
         studentName: `${activeLoan.student.firstName} ${activeLoan.student.lastName}`,
         returnedAt: now,
-        newStatus: targetStatus,
+        newStatus: waitlistOffer ? CopyStatus.RESERVED : targetStatus,
         newCondition: targetCondition,
+        setAsideForWaitlist: waitlistOffer !== null,
       };
     });
   }

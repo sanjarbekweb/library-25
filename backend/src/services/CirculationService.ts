@@ -27,11 +27,22 @@ export class CirculationService {
     }
 
     const copyIdTrimmed = input.copyId.trim();
-    const copy = await this.repository.findCopyByBarcodeOrId(copyIdTrimmed);
+    let copy = await this.repository.findCopyByBarcodeOrId(copyIdTrimmed);
 
     if (!copy) {
       throw new ApiError(404, "Physical copy not found with the provided identifier or barcode", "COPY_NOT_FOUND");
     }
+
+    // A RESERVED copy with no live hold belongs to a hold whose pickup deadline passed.
+    // Release it first so the desk is not blocked by holds nobody came to collect.
+    if (copy.status === "RESERVED" && copy.reservations.length === 0) {
+      await this.repository.releaseLapsedHoldsForCopy(copy.id);
+      copy = await this.repository.findCopyByBarcodeOrId(copy.id);
+      if (!copy) {
+        throw new ApiError(404, "Physical copy not found with the provided identifier or barcode", "COPY_NOT_FOUND");
+      }
+    }
+
     if (copy.status === "BORROWED") {
       throw new ApiError(409, "Copy is already borrowed by another student", "COPY_ALREADY_BORROWED");
     }
@@ -42,9 +53,9 @@ export class CirculationService {
     const activeCopyReservation = copy.reservations[0];
     if (
       copy.status === "RESERVED" &&
-      (copy.currentHolderId ? copy.currentHolderId !== student.id : (activeCopyReservation && activeCopyReservation.studentId !== student.id))
+      (copy.currentHolderId !== student.id || (activeCopyReservation && activeCopyReservation.studentId !== student.id))
     ) {
-      throw new ApiError(409, "Copy is reserved for another student", "COPY_RESERVED_OTHER");
+      throw new ApiError(409, "This copy is on hold for another student. Choose a different copy of this title.", "COPY_RESERVED_OTHER");
     }
 
     const dueDate = addDays(new Date(), input.dueDays);
@@ -53,7 +64,7 @@ export class CirculationService {
       return result;
     } catch (err: unknown) {
       if (errorMessage(err) === "COPY_CONCURRENTLY_ACQUIRED") {
-        throw new ApiError(409, "Copy was concurrently borrowed or state changed. Please refresh and try again.", "COPY_CLAIM_CONFLICT");
+        throw new ApiError(409, "This copy's status changed. Refresh the record before confirming checkout.", "COPY_CLAIM_CONFLICT");
       }
       throw err;
     }

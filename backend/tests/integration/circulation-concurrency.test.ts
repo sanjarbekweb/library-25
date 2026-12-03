@@ -183,3 +183,59 @@ test("lapsed hold: a new request expires the old hold, releases its copy and aud
   }
   assert.equal(await prisma.reservation.count({ where: { bookId: book.id, studentId: student.id, status: "PENDING" } }), 1);
 });
+
+test("another student's lapsed hold no longer hides the only copy, and the expiry is attributed to the system", async () => {
+  const book = await makeBook(1);
+  const [owner, next] = await Promise.all([makeUser("STUDENT"), makeUser("STUDENT")]);
+  const lapsed = await reservations.createReservation({ bookId: book.id, holdDays: 2 }, owner);
+  await prisma.reservation.update({ where: { id: lapsed.id }, data: { expiresAt: new Date(Date.now() - 60_000) } });
+
+  const fresh = await reservations.createReservation({ bookId: book.id, holdDays: 2 }, next);
+  assert.equal(fresh.bookCopyId, book.copies[0].id);
+  assert.equal((await prisma.reservation.findUniqueOrThrow({ where: { id: lapsed.id } })).status, "EXPIRED");
+  const expiryAudit = await prisma.bookHistory.findFirstOrThrow({
+    where: { bookCopyId: book.copies[0].id, action: "RESERVATION_EXPIRED" },
+  });
+  assert.equal(expiryAudit.actorType, "SYSTEM");
+  assert.equal(expiryAudit.actorId, null);
+});
+
+test("hold cap: parallel requests for different titles never exceed the per-student limit", async () => {
+  const { MAX_ACTIVE_HOLDS_PER_STUDENT } = await import("../../src/repositories/ReservationRepository");
+  const books = await Promise.all(Array.from({ length: MAX_ACTIVE_HOLDS_PER_STUDENT + 2 }, () => makeBook(1)));
+  const student = await makeUser("STUDENT");
+
+  const outcome = await race(books.map((b) => () => reservations.createReservation({ bookId: b.id, holdDays: 2 }, student)));
+  assert.deepEqual(outcome.unexpected, []);
+  assert.equal(outcome.ok, MAX_ACTIVE_HOLDS_PER_STUDENT);
+  assert.equal(outcome.conflicts, 2);
+  assert.equal(
+    await prisma.reservation.count({ where: { studentId: student.id, status: "PENDING" } }),
+    MAX_ACTIVE_HOLDS_PER_STUDENT,
+  );
+});
+
+test("checkout of a different copy fulfils the hold and returns the reserved copy to the shelf", async () => {
+  const book = await makeBook(2);
+  const student = await makeUser("STUDENT");
+  const hold = await reservations.createReservation({ bookId: book.id, holdDays: 2 }, student);
+  const otherCopy = book.copies.find((c) => c.id !== hold.bookCopyId)!;
+
+  await circulation.checkoutBookCopy({ copyId: otherCopy.id, studentId: student.id, dueDays: 14 }, assistant.id);
+
+  assert.equal((await prisma.reservation.findUniqueOrThrow({ where: { id: hold.id } })).status, "FULFILLED");
+  const previouslyReserved = await prisma.bookCopy.findUniqueOrThrow({ where: { id: hold.bookCopyId! } });
+  assert.equal(previouslyReserved.status, "AVAILABLE");
+  assert.equal(previouslyReserved.currentHolderId, null);
+});
+
+test("desk checkout of a copy whose hold lapsed succeeds for a different student", async () => {
+  const book = await makeBook(1);
+  const [owner, walkIn] = await Promise.all([makeUser("STUDENT"), makeUser("STUDENT")]);
+  const hold = await reservations.createReservation({ bookId: book.id, holdDays: 2 }, owner);
+  await prisma.reservation.update({ where: { id: hold.id }, data: { expiresAt: new Date(Date.now() - 60_000) } });
+
+  const result = await circulation.checkoutBookCopy({ copyId: book.copies[0].barcode, studentId: walkIn.id, dueDays: 7 }, assistant.id);
+  assert.equal(result.loan.studentId, walkIn.id);
+  assert.equal((await prisma.reservation.findUniqueOrThrow({ where: { id: hold.id } })).status, "EXPIRED");
+});

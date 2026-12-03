@@ -1,5 +1,6 @@
 import { prisma } from "../utils/prisma";
-import { Prisma } from "@prisma/client";
+import { Prisma, ReservationStatus } from "@prisma/client";
+import { MAX_RENEWALS } from "../services/LoanService";
 import { AuditLogFilterInput } from "../schemas/history.schema";
 
 function differenceInCalendarDays(d1: Date, d2: Date): number {
@@ -60,6 +61,24 @@ export class HistoryRepository {
 
     const now = new Date();
 
+    // Titles other readers are waiting for cannot be renewed; one grouped query covers all loans.
+    const openBookIds = [
+      ...new Set(loans.filter((loan) => !loan.returnedAt).map((loan) => loan.bookCopy.book.id)),
+    ];
+    const waitlists = openBookIds.length
+      ? await prisma.reservation.groupBy({
+          by: ["bookId"],
+          where: {
+            bookId: { in: openBookIds },
+            status: ReservationStatus.WAITING,
+            expiresAt: { gt: now },
+            studentId: { not: user.id },
+          },
+          _count: { _all: true },
+        })
+      : [];
+    const waitingByBook = new Map(waitlists.map((row) => [row.bookId, row._count._all]));
+
     const formattedLoans = loans.map((loan) => {
       const isOverdue =
         loan.status === "OVERDUE" || (loan.status === "ACTIVE" && now.getTime() > loan.dueDate.getTime());
@@ -87,6 +106,17 @@ export class HistoryRepository {
         daysRemaining,
         isOverdue,
         daysOverdue,
+        renewalCount: loan.renewalCount,
+        renewalsLeft: Math.max(0, MAX_RENEWALS - loan.renewalCount),
+        renewBlockedReason: loan.returnedAt
+          ? null
+          : isOverdue
+            ? ("OVERDUE" as const)
+            : loan.renewalCount >= MAX_RENEWALS
+              ? ("LIMIT_REACHED" as const)
+              : (waitingByBook.get(loan.bookCopy.book.id) ?? 0) > 0
+                ? ("WAITLIST" as const)
+                : null,
         feedback: loan.feedback
           ? {
               id: loan.feedback.id,

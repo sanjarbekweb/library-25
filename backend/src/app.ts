@@ -13,6 +13,14 @@ import feedbackRoutes from "./routes/feedback.routes";
 import historyRoutes from "./routes/history.routes";
 import analyticsRoutes from "./routes/analytics.routes";
 import contactRoutes from "./routes/contact.routes";
+import statsRoutes from "./routes/stats.routes";
+import loanRoutes from "./routes/loan.routes";
+import savedBookRoutes from "./routes/savedBook.routes";
+import suggestionRoutes from "./routes/suggestion.routes";
+import accountRoutes from "./routes/account.routes";
+import { rateLimit } from "./middlewares/rateLimit";
+import { securityHeaders } from "./middlewares/securityHeaders";
+import { noStore } from "./middlewares/noStore";
 
 export function createApp() {
   const env = getEnv();
@@ -21,6 +29,7 @@ export function createApp() {
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
   app.use(requestContext);
+  app.use(securityHeaders);
   app.use(cors({ origin: env.CORS_ORIGIN, credentials: true, exposedHeaders: ["X-Request-Id"] }));
   app.use(express.json({ limit: "1mb" }));
 
@@ -30,7 +39,16 @@ export function createApp() {
     res.json({ status: "ok", message: "Library Backend is running" });
   });
 
+  // Generous per-IP ceiling for normal use; tighter limits on unauthenticated writes.
+  app.use("/api/v1", rateLimit({ name: "api", windowMs: 60_000, max: 300 }));
+  app.use("/api/v1/contact", rateLimit({ name: "contact", windowMs: 10 * 60_000, max: 10 }));
+
   app.use(clerkMiddleware());
+
+  // Personal and staff routes are never cacheable by shared caches.
+  for (const path of ["/api/v1/circulation", "/api/v1/reservations", "/api/v1/users", "/api/v1/history", "/api/v1/analytics", "/api/v1/feedback/admin", "/api/v1/feedback/eligible", "/api/v1/loans", "/api/v1/saved", "/api/v1/suggestions", "/api/v1/account"]) {
+    app.use(path, noStore);
+  }
 
   app.use("/api/v1/books", bookRoutes);
   app.use("/api/v1/circulation", circulationRoutes);
@@ -40,6 +58,11 @@ export function createApp() {
   app.use("/api/v1/history", historyRoutes);
   app.use("/api/v1/analytics", analyticsRoutes);
   app.use("/api/v1/contact", contactRoutes);
+  app.use("/api/v1/stats", statsRoutes);
+  app.use("/api/v1/loans", loanRoutes);
+  app.use("/api/v1/saved", savedBookRoutes);
+  app.use("/api/v1/suggestions", suggestionRoutes);
+  app.use("/api/v1/account", accountRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

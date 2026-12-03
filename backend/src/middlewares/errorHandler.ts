@@ -17,6 +17,7 @@ interface MappedError {
 const PRISMA_ERROR_MAP: Record<string, MappedError> = {
   P2002: { status: 409, code: 'CONFLICT', message: 'This change conflicts with a recent update. Refresh and try again.' },
   P2034: { status: 409, code: 'CONFLICT', message: 'This change conflicts with a recent update. Refresh and try again.' },
+  P2003: { status: 409, code: 'REFERENCE_NOT_FOUND', message: 'A linked record no longer exists. Refresh the page and try again.' },
   P2025: { status: 404, code: 'NOT_FOUND', message: 'The requested record no longer exists.' },
   P1001: { status: 503, code: 'DATABASE_UNAVAILABLE', message: 'The library database is temporarily unavailable. Try again shortly.' },
   P2024: { status: 503, code: 'DATABASE_BUSY', message: 'The library system is busy. Try again in a moment.' },

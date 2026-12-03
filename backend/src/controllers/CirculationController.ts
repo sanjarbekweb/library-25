@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { CirculationService } from '../services/CirculationService';
-import { checkoutSchema, checkinSchema } from '../schemas/circulation.schema';
+import { checkoutSchema, checkinSchema, circulationSearchSchema } from '../schemas/circulation.schema';
 
 const circulationService = new CirculationService();
 
@@ -27,7 +27,7 @@ export class CirculationController {
 
   async searchStudents(req: Request, res: Response, next: NextFunction) {
     try {
-      const query = (req.query.q as string) || '';
+      const { q: query } = circulationSearchSchema.parse(req.query);
       const result = await circulationService.searchStudents(query);
       res.json({ ok: true, data: result });
     } catch (error) {
@@ -37,7 +37,7 @@ export class CirculationController {
 
   async searchCopies(req: Request, res: Response, next: NextFunction) {
     try {
-      const query = (req.query.q as string) || '';
+      const { q: query } = circulationSearchSchema.parse(req.query);
       const result = await circulationService.searchCopies(query);
       res.json({ ok: true, data: result });
     } catch (error) {

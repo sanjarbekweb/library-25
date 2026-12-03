@@ -17,7 +17,12 @@ test("missing records map to 404 and pool exhaustion to 503", () => {
   assert.equal(mapPrismaError(known("P2024"))?.status, 503);
 });
 
+test("foreign-key violations (a linked record was deleted) map to 409", () => {
+  assert.equal(mapPrismaError(known("P2003"))?.status, 409);
+  assert.equal(mapPrismaError(known("P2003"))?.code, "REFERENCE_NOT_FOUND");
+});
+
 test("unmapped and non-Prisma errors are left for the generic 500 path", () => {
-  assert.equal(mapPrismaError(known("P2003")), undefined);
+  assert.equal(mapPrismaError(known("P2000")), undefined);
   assert.equal(mapPrismaError(new Error("boom")), undefined);
 });

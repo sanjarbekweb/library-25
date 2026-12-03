@@ -3,8 +3,14 @@ import { Prisma, DomainEntityType, User } from "@prisma/client";
 import { SubmitFeedbackInput, AdminFeedbackQuery } from "../schemas/feedback.schema";
 
 export class FeedbackRepository {
-  async createFeedback(input: SubmitFeedbackInput, studentId: string) {
+  async createFeedback(input: SubmitFeedbackInput, student: User) {
+    const studentId = student.id;
     return prisma.$transaction(async (tx) => {
+      const book = await tx.book.findUnique({ where: { id: input.bookId }, select: { id: true } });
+      if (!book) {
+        throw new Error("BOOK_NOT_FOUND");
+      }
+
       // If loan-linked, check that the loan belongs to this student and is returned
       if (input.loanId) {
         const loan = await tx.loan.findFirst({
@@ -49,6 +55,7 @@ export class FeedbackRepository {
               entityId: updated.id,
               action: "UPDATE",
               actorId: studentId,
+              actorRole: student.role,
               beforeState: { rating: existingDirect.rating, comment: existingDirect.comment, isModerated: existingDirect.isModerated },
               afterState: { rating: updated.rating, comment: updated.comment, isModerated: updated.isModerated },
             },
@@ -75,6 +82,7 @@ export class FeedbackRepository {
           entityId: feedback.id,
           action: "CREATE",
           actorId: studentId,
+          actorRole: student.role,
           afterState: { rating: feedback.rating, comment: feedback.comment },
         },
       });
@@ -84,12 +92,13 @@ export class FeedbackRepository {
   }
 
   async findFeedbacksByBook(bookId: string) {
-    return prisma.feedback.findMany({
+    const reviews = await prisma.feedback.findMany({
       where: {
         bookId,
         isModerated: false,
       },
       orderBy: { createdAt: "desc" },
+      take: 100,
       include: {
         student: {
           select: {
@@ -100,6 +109,15 @@ export class FeedbackRepository {
         },
       },
     });
+
+    // Public endpoint about students: show first name and surname initial only.
+    return reviews.map((review) => ({
+      ...review,
+      student: {
+        ...review.student,
+        lastName: review.student.lastName ? `${review.student.lastName.charAt(0)}.` : "",
+      },
+    }));
   }
 
   async findAllAdmin(queryParams: AdminFeedbackQuery) {

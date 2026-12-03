@@ -16,6 +16,13 @@ function isRateLimited(identifier: string): boolean {
 
   recent.push(now);
   ipSubmissions.set(identifier, recent);
+
+  // Bound memory: drop stale identifiers once the map grows large.
+  if (ipSubmissions.size > 5000) {
+    for (const [key, times] of ipSubmissions) {
+      if (times.every((time) => now - time >= RATE_LIMIT_WINDOW_MS)) ipSubmissions.delete(key);
+    }
+  }
   return false;
 }
 
@@ -23,7 +30,8 @@ function escapeHtml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -94,21 +102,27 @@ export class TelegramService {
     ].join("\n");
 
     const endpoint = `https://api.telegram.org/bot${botToken}/sendMessage`;
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: "HTML",
-        disable_web_page_preview: true,
-      }),
-    });
+    let response: Response;
+    try {
+      response = await fetch(endpoint, {
+        method: "POST",
+        signal: AbortSignal.timeout(8000),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          parse_mode: "HTML",
+          disable_web_page_preview: true,
+        }),
+      });
+    } catch {
+      throw new ApiError(503, "We couldn't deliver your message right now. Try again in a few minutes.", "TELEGRAM_UNAVAILABLE");
+    }
 
-    const data = await response.json();
+    const data = (await response.json().catch(() => ({}))) as { ok?: boolean; result?: { message_id?: number } };
     if (!response.ok || !data.ok) {
       console.error("[Telegram Service Error]:", data);
-      throw new ApiError(500, "Failed to deliver contact message to Telegram notification queue.", "TELEGRAM_DELIVERY_FAILED");
+      throw new ApiError(502, "We couldn't deliver your message right now. Try again in a few minutes.", "TELEGRAM_DELIVERY_FAILED");
     }
 
     return {

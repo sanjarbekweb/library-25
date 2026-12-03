@@ -3,9 +3,13 @@ import { AdminUserQuery, UpdateUserRoleInput, ToggleUserStatusInput, SyncUserInp
 import { ApiError } from "../utils/ApiError";
 import { errorMessage } from "../utils/errors";
 import { User, UserRole } from "@prisma/client";
+import { invalidateUserCache } from "../middlewares/auth";
+import { IdentitySyncService } from "./IdentitySyncService";
 
 export class UserService {
   private repository: UserRepository;
+
+  private identitySync = new IdentitySyncService();
 
   constructor() {
     this.repository = new UserRepository();
@@ -26,6 +30,8 @@ export class UserService {
 
     try {
       const updated = await this.repository.updateRole(input.targetUserId, input.role, actor);
+      invalidateUserCache();
+      await this.identitySync.mirrorAccess(updated.clerkId, { role: updated.role, isActive: updated.isActive });
       return updated;
     } catch (err: unknown) {
       if (errorMessage(err) === "USER_NOT_FOUND") {
@@ -48,6 +54,8 @@ export class UserService {
 
     try {
       const updated = await this.repository.toggleStatus(input.targetUserId, input.isActive, actor);
+      invalidateUserCache();
+      await this.identitySync.mirrorAccess(updated.clerkId, { role: updated.role, isActive: updated.isActive });
       return updated;
     } catch (err: unknown) {
       if (errorMessage(err) === "USER_NOT_FOUND") {
@@ -63,7 +71,19 @@ export class UserService {
     }
   }
 
-  async syncUser(data: SyncUserInput) {
-    return this.repository.upsertFromClerk(data);
+  async syncUser(data: SyncUserInput, actor: User) {
+    if (data.clerkId !== actor.clerkId) {
+      throw new ApiError(403, "You can only sync your own library profile.", "FORBIDDEN");
+    }
+    // Profile fields come from the identity provider, never from the request body, so a
+    // student cannot claim another person's email or name. Role changes go through the
+    // audited admin endpoint only.
+    const profile = await this.identitySync.fetchProfile(actor.clerkId);
+    if (!profile) {
+      throw new ApiError(503, "We couldn't reach the sign-in service to refresh your profile. Try again shortly.", "IDENTITY_UNAVAILABLE");
+    }
+    const synced = await this.repository.upsertFromClerk({ clerkId: actor.clerkId, ...profile, role: undefined });
+    invalidateUserCache();
+    return synced;
   }
 }

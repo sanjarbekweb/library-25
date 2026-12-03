@@ -76,3 +76,28 @@ test("the framework fingerprint header is not sent", async () => {
   const res = await fetch(`${base}/api/health/live`);
   assert.equal(res.headers.get("x-powered-by"), null);
 });
+
+test("API responses carry hardening headers", async () => {
+  const res = await fetch(`${base}/api/health/live`);
+  assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(res.headers.get("x-frame-options"), "DENY");
+});
+
+test("staff and personal routes are marked no-store even when rejected", async () => {
+  const res = await fetch(`${base}/api/v1/circulation/students`);
+  assert.equal(res.status, 401);
+  assert.equal(res.headers.get("cache-control"), "private, no-store");
+});
+
+test("check-in refuses statuses that would leave a copy without a holder", async () => {
+  const { checkinSchema } = await import("../src/schemas/circulation.schema");
+  assert.equal(checkinSchema.safeParse({ copyId: "c1", status: "BORROWED" }).success, false);
+  assert.equal(checkinSchema.safeParse({ copyId: "c1", status: "RESERVED" }).success, false);
+  assert.equal(checkinSchema.safeParse({ copyId: "c1", status: "MAINTENANCE" }).success, true);
+});
+
+test("reservation pickup dates must be parseable", async () => {
+  const { createReservationSchema } = await import("../src/schemas/reservation.schema");
+  assert.equal(createReservationSchema.safeParse({ bookId: "b1", holdUntilDate: "not-a-date" }).success, false);
+  assert.equal(createReservationSchema.safeParse({ bookId: "b1", holdUntilDate: "2026-12-05" }).success, true);
+});

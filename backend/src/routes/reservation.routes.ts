@@ -9,6 +9,7 @@ const controller = new ReservationController();
 router.use(authenticateUser);
 
 router.post('/', (req, res, next) => controller.create(req, res, next));
+router.post('/waitlist', (req, res, next) => controller.joinWaitlist(req, res, next));
 router.post('/:id/cancel', (req, res, next) => controller.cancel(req, res, next));
 router.get('/my', (req, res, next) => controller.getMyReservations(req, res, next));
 router.get('/book/:bookId', (req, res, next) => controller.getByBookId(req, res, next));
