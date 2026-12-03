@@ -18,6 +18,7 @@ import loanRoutes from "./routes/loan.routes";
 import savedBookRoutes from "./routes/savedBook.routes";
 import suggestionRoutes from "./routes/suggestion.routes";
 import accountRoutes from "./routes/account.routes";
+import reportRoutes from "./routes/report.routes";
 import { rateLimit } from "./middlewares/rateLimit";
 import { securityHeaders } from "./middlewares/securityHeaders";
 import { noStore } from "./middlewares/noStore";
@@ -46,7 +47,7 @@ export function createApp() {
   app.use(clerkMiddleware());
 
   // Personal and staff routes are never cacheable by shared caches.
-  for (const path of ["/api/v1/circulation", "/api/v1/reservations", "/api/v1/users", "/api/v1/history", "/api/v1/analytics", "/api/v1/feedback/admin", "/api/v1/feedback/eligible", "/api/v1/loans", "/api/v1/saved", "/api/v1/suggestions", "/api/v1/account"]) {
+  for (const path of ["/api/v1/circulation", "/api/v1/reservations", "/api/v1/users", "/api/v1/history", "/api/v1/analytics", "/api/v1/feedback/admin", "/api/v1/feedback/eligible", "/api/v1/loans", "/api/v1/saved", "/api/v1/suggestions", "/api/v1/account", "/api/v1/reports"]) {
     app.use(path, noStore);
   }
 
@@ -63,6 +64,7 @@ export function createApp() {
   app.use("/api/v1/saved", savedBookRoutes);
   app.use("/api/v1/suggestions", suggestionRoutes);
   app.use("/api/v1/account", accountRoutes);
+  app.use("/api/v1/reports", reportRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

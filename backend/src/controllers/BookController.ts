@@ -1,8 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import { BookService } from '../services/BookService';
 import { addCopySchema, createBookSchema, getBooksQuerySchema } from '../schemas/book.schema';
+import { bookImportRequestSchema } from '../schemas/bookImport.schema';
+import { BookImportService } from '../services/BookImportService';
 
 const bookService = new BookService();
+const bookImportService = new BookImportService();
 
 export class BookController {
   async getBooks(req: Request, res: Response, next: NextFunction) {
@@ -41,6 +44,17 @@ export class BookController {
     try {
       const copy = await bookService.addCopy(req.params.id as string, addCopySchema.parse(req.body), req.user!);
       res.status(201).json({ data: copy, message: "Copy added successfully" });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /** Bulk import of pasted spreadsheet rows; `dryRun: true` previews without saving. */
+  async importBooks(req: Request, res: Response, next: NextFunction) {
+    try {
+      const request = bookImportRequestSchema.parse(req.body);
+      const result = await bookImportService.importBooks(request, req.user!);
+      res.status(request.dryRun ? 200 : 201).json({ data: result });
     } catch (error) {
       next(error);
     }
