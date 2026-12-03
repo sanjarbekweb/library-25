@@ -41,8 +41,8 @@ export async function createBookAction(input: CreateBookInput) {
     const result = await createBookWithCopies(actor, parsed.data);
 
     revalidatePath("/catalog");
-    revalidatePath("/assistant/books");
-    revalidatePath("/assistant");
+    revalidatePath("/staff/books");
+    revalidatePath("/staff");
 
     return {
       success: true,
@@ -77,7 +77,7 @@ export async function addBookCopyAction(input: AddBookCopyInput) {
     const result = await addPhysicalCopy(actor, parsed.data);
 
     revalidatePath("/catalog");
-    revalidatePath("/assistant/books");
+    revalidatePath("/staff/books");
     revalidatePath(`/books/${input.bookId}`);
 
     return {
@@ -113,7 +113,7 @@ export async function updateBookMetadataAction(input: UpdateBookMetadataInput) {
     const result = await updateBookMetadata(actor, parsed.data);
 
     revalidatePath("/catalog");
-    revalidatePath("/assistant/books");
+    revalidatePath("/staff/books");
     revalidatePath(`/books/${result.id}`);
 
     return {
@@ -149,8 +149,8 @@ export async function retireBookCopyAction(input: RetireCopyInput) {
     const result = await retireBookCopy(actor, parsed.data);
 
     revalidatePath("/catalog");
-    revalidatePath("/assistant/books");
-    revalidatePath("/assistant/desk");
+    revalidatePath("/staff/books");
+    revalidatePath("/staff/desk");
 
     return {
       success: true,

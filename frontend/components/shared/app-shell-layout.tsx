@@ -4,6 +4,8 @@ import { SidebarProvider, useSidebar } from "@/components/providers/sidebar-prov
 import { AppSidebar } from "@/components/shared/app-sidebar";
 import { AppHeader } from "@/components/shared/app-header";
 import { MobileTabBar } from "@/components/shared/mobile-tab-bar";
+import { StaffRedirect } from "@/components/shared/staff-redirect";
+import { ReaderGuidance } from "@/components/shared/reader-guidance";
 import { cn } from "@/lib/utils";
 
 interface AppShellLayoutProps {
@@ -41,6 +43,8 @@ function AppShellContent({ children, rightPanel }: AppShellLayoutProps) {
       </div>
 
       <MobileTabBar />
+      <StaffRedirect />
+      <ReaderGuidance />
     </div>
   );
 }

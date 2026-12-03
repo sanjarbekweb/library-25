@@ -138,7 +138,7 @@ export function UserManagement({
     else params.delete("page");
 
     startTransition(() => {
-      router.push(`/admin/users?${params.toString()}`);
+      router.push(`/staff/people?${params.toString()}`);
     });
   };
 

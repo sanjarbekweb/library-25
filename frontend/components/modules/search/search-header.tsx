@@ -133,6 +133,8 @@ export function SearchHeader({
       <form onSubmit={handleFormSubmit} className="relative group">
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-brand-blue group-focus-within:scale-110 transition-all duration-200" />
         <Input
+          data-shortcut="search"
+          data-tour="search"
           type="text"
           placeholder={effectivePlaceholder}
           aria-label="Search catalog with typo-tolerance"

@@ -29,7 +29,7 @@ export function invalidateUserLoansCache(userId: string) {
     revalidateTag(CACHE_TAGS.USER_LOANS(userId), "max");
     revalidateTag(CACHE_TAGS.ANALYTICS, "max");
     revalidatePath("/loans");
-    revalidatePath("/admin/analytics");
+    revalidatePath("/staff/analytics");
   } catch (error) {
     console.warn(`[Cache Invalidation Warning] Failed to revalidate loan cache for user ${userId}:`, error);
   }
@@ -54,7 +54,7 @@ export function invalidateUserReservationsCache(userId: string) {
 export function invalidateAnalyticsCache() {
   try {
     revalidateTag(CACHE_TAGS.ANALYTICS, "max");
-    revalidatePath("/admin/analytics");
+    revalidatePath("/staff/analytics");
   } catch (error) {
     console.warn("[Cache Invalidation Warning] Failed to revalidate analytics cache:", error);
   }

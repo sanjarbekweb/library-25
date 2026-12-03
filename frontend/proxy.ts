@@ -1,4 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
 const isPublicRoute = createRouteMatcher([
   "/",
@@ -10,7 +11,25 @@ const isPublicRoute = createRouteMatcher([
   "/api/webhooks/clerk(.*)",
 ]);
 
+// Reader-facing pages. Librarians and admins work in /staff and never see these.
+const isReaderRoute = createRouteMatcher([
+  "/",
+  "/catalog(.*)",
+  "/books(.*)",
+  "/loans(.*)",
+  "/reservations(.*)",
+  "/suggestions(.*)",
+]);
+
 export default clerkMiddleware(async (auth, request) => {
+  if (isReaderRoute(request)) {
+    const { userId, sessionClaims } = await auth();
+    const role = sessionClaims?.metadata?.role;
+    if (userId && (role === "ASSISTANT" || role === "ADMIN")) {
+      return NextResponse.redirect(new URL("/staff", request.url));
+    }
+  }
+
   if (!isPublicRoute(request)) {
     await auth.protect();
   }

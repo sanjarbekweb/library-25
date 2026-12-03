@@ -50,8 +50,8 @@ export async function checkoutCopyAction(
 
     const result = await checkoutBookCopy(input, actor);
 
-    revalidatePath("/assistant");
-    revalidatePath("/assistant/desk");
+    revalidatePath("/staff");
+    revalidatePath("/staff/desk");
     revalidatePath("/reservations");
     revalidatePath("/");
 
@@ -102,8 +102,8 @@ export async function checkinCopyAction(
 
     const result = await checkinBookCopy(input, actor);
 
-    revalidatePath("/assistant");
-    revalidatePath("/assistant/desk");
+    revalidatePath("/staff");
+    revalidatePath("/staff/desk");
     revalidatePath("/reservations");
     revalidatePath("/");
 

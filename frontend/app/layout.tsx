@@ -6,6 +6,9 @@ import { ToastProvider } from "@/components/providers/toast-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import { ServiceWorkerRegistrar } from "@/components/providers/service-worker-registrar";
+import { InteractionFeedback } from "@/components/providers/interaction-feedback";
+import { NavigationProgress } from "@/components/shared/navigation-progress";
+import { Suspense } from "react";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
@@ -66,8 +69,12 @@ export default function RootLayout({
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange={false}>
             <LanguageProvider>
               <QueryProvider>
+                <Suspense fallback={null}>
+                  <NavigationProgress />
+                </Suspense>
                 {children}
                 <ToastProvider />
+                <InteractionFeedback />
                 <ServiceWorkerRegistrar />
               </QueryProvider>
             </LanguageProvider>

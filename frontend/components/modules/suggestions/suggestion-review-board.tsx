@@ -27,7 +27,7 @@ export function SuggestionReviewBoard({ data, status }: SuggestionReviewBoardPro
     if (next.status) params.set("status", next.status);
     else params.set("status", "ALL");
     if (next.page && next.page > 1) params.set("page", String(next.page));
-    return `/assistant/suggestions?${params.toString()}`;
+    return `/staff/requests?${params.toString()}`;
   };
 
   return (

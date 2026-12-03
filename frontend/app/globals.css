@@ -63,6 +63,9 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
+  /* Circulation report series — validated for colour-blind separation (dataviz validator). */
+  --chart-checkouts: #1D61FF;
+  --chart-returns: #A88C00;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -98,6 +101,8 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
+  --chart-checkouts: #5B8CFF;
+  --chart-returns: #A88C00;
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
@@ -171,6 +176,8 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-chart-checkouts: var(--chart-checkouts);
+  --color-chart-returns: var(--chart-returns);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-4xl: calc(var(--radius) * 2.6);
@@ -429,3 +436,92 @@ select {
 .dark * {
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }
+/* ============================================
+   Micro-interactions (press, focus, disabled, loading)
+   ============================================ */
+
+@keyframes nav-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(0.92); }
+}
+
+@keyframes tour-point {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-5px, -5px); }
+}
+
+@keyframes tour-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes press-ripple {
+  from { box-shadow: 0 0 0 0 color-mix(in oklch, var(--accent-blue) 35%, transparent); }
+  to { box-shadow: 0 0 0 10px transparent; }
+}
+
+@layer base {
+  /* Every pressable control sinks slightly while pressed, so taps feel physical. */
+  button:not(:disabled),
+  [role="button"],
+  a[data-pressable] {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:active,
+  a[data-pressable]:active {
+    transform: scale(0.97);
+  }
+
+  /* One consistent keyboard focus ring (never shown for mouse clicks). */
+  a:focus-visible,
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  [role="tab"]:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+    border-radius: 12px;
+  }
+
+  /* Inactive controls read as inactive. */
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.5;
+    filter: saturate(0.6);
+  }
+
+  /* Primary actions pulse once when pressed. */
+  [data-press-pulse]:active {
+    animation: press-ripple 420ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  button:not(:disabled):active,
+  [role="button"]:active {
+    transform: none;
+  }
+}
+
+/* Landing hero: books slide up onto the shelf once, on first paint. */
+@keyframes shelf-arrive {
+  from { opacity: 0; transform: translateY(28px) rotate(-2deg); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Hero shelf scrolls by swipe and buttons; its scrollbar stays hidden. */
+.shelf-track { scrollbar-width: none; }
+.shelf-track::-webkit-scrollbar { display: none; height: 0; }

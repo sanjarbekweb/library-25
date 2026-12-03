@@ -45,7 +45,7 @@ export async function submitBookFeedbackAction(
     revalidatePath(`/books/${result.bookId}`);
     revalidatePath("/loans");
     revalidatePath("/");
-    revalidatePath("/admin/feedback");
+    revalidatePath("/staff/reviews");
 
     return {
       ok: true,
@@ -86,7 +86,7 @@ export async function submitDirectBookReviewAction(
 
     revalidatePath(`/books/${input.bookId}`);
     revalidatePath("/catalog");
-    revalidatePath("/admin/feedback");
+    revalidatePath("/staff/reviews");
 
     return {
       ok: true,
@@ -128,7 +128,7 @@ export async function moderateFeedbackAction(
     const result = await toggleFeedbackModeration(actor, input);
 
     revalidatePath(`/books/${result.bookId}`);
-    revalidatePath("/admin/feedback");
+    revalidatePath("/staff/reviews");
     revalidatePath("/");
 
     return {
@@ -171,7 +171,7 @@ export async function deleteFeedbackAction(
     const result = await deleteFeedback(actor, input);
 
     revalidatePath(`/books/${result.bookId}`);
-    revalidatePath("/admin/feedback");
+    revalidatePath("/staff/reviews");
     revalidatePath("/");
 
     return {

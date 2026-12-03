@@ -7,18 +7,16 @@ import {
   Compass,
   BookMarked,
   Bookmark,
-  BookOpen,
-  ClipboardList,
-  Shield,
   X,
   PanelLeftClose,
   LogIn,
   Lightbulb,
-  Inbox,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { LanguageToggle } from "@/components/shared/language-toggle";
 import { InstallAppButton } from "@/components/shared/install-app-button";
+import { TourButton } from "@/components/shared/tour-button";
+import { SoundToggle } from "@/components/shared/sound-toggle";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useSidebar } from "@/components/providers/sidebar-provider";
 import { cn } from "@/lib/utils";
@@ -40,8 +38,6 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
   const handleCloseMobile = propOnCloseMobile || sidebar.closeMobile;
 
   const userRole = user?.publicMetadata?.role as string | undefined;
-  const isAssistantOrAdmin = userRole === "ASSISTANT" || userRole === "ADMIN";
-  const isAdmin = userRole === "ADMIN";
 
   const roleString = (userRole || "STUDENT").toLowerCase();
   const localizedRole =
@@ -78,39 +74,6 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
     },
   ];
 
-  const staffItems = isAssistantOrAdmin
-    ? [
-        {
-          label: t("manageBooks"),
-          href: "/assistant/books",
-          icon: BookOpen,
-          active: pathname.startsWith("/assistant/books"),
-        },
-        {
-          label: t("circulation"),
-          href: "/assistant/desk",
-          icon: ClipboardList,
-          active: pathname.startsWith("/assistant/desk") || pathname === "/assistant",
-        },
-        {
-          label: t("purchaseRequests", "Purchase Requests"),
-          href: "/assistant/suggestions",
-          icon: Inbox,
-          active: pathname.startsWith("/assistant/suggestions"),
-        },
-      ]
-    : [];
-
-  const adminItems = isAdmin
-    ? [
-        {
-          label: t("adminConsole"),
-          href: "/admin",
-          icon: Shield,
-          active: pathname.startsWith("/admin"),
-        },
-      ]
-    : [];
 
   return (
     <>
@@ -192,6 +155,7 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
                 <Link
                   key={item.href}
                   href={item.href}
+                  data-tour={`nav-${item.href.slice(1)}`}
                   onClick={handleCloseMobile}
                   title={isCollapsed ? item.label : undefined}
                   className={cn(
@@ -216,100 +180,6 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
               );
             })}
 
-            {/* Staff Navigation Links */}
-            {staffItems.length > 0 && (
-              <div className="pt-2 space-y-1">
-                {isCollapsed && (
-                  <div className="hidden md:block my-2 border-t border-border/60 mx-1" />
-                )}
-                <p
-                  className={cn(
-                    "px-2.5 text-[11px] uppercase tracking-wider text-muted-foreground/70 font-semibold truncate",
-                    isCollapsed ? "md:hidden" : "block"
-                  )}
-                >
-                  {t("deskAndStaff")}
-                </p>
-
-                {staffItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={handleCloseMobile}
-                      title={isCollapsed ? item.label : undefined}
-                      className={cn(
-                        "w-full h-10 flex items-center rounded-2xl text-xs font-semibold transition-all duration-200 px-2.5 group",
-                        item.active
-                          ? "bg-brand-blue text-white shadow-md shadow-brand-blue/20"
-                          : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-                      )}
-                    >
-                      <div className="flex h-5 w-5 shrink-0 items-center justify-center">
-                        <Icon className="h-4 w-4 shrink-0 transition-transform group-hover:scale-105" />
-                      </div>
-                      <span
-                        className={cn(
-                          "ml-3 whitespace-nowrap overflow-hidden transition-all duration-300 font-semibold truncate",
-                          isCollapsed ? "w-0 opacity-0 pointer-events-none" : "w-auto opacity-100"
-                        )}
-                      >
-                        {item.label}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Admin Section */}
-            {adminItems.length > 0 && (
-              <div className="pt-2 space-y-1">
-                {isCollapsed && (
-                  <div className="hidden md:block my-2 border-t border-border/60 mx-1" />
-                )}
-                <p
-                  className={cn(
-                    "px-2.5 text-[11px] uppercase tracking-wider text-muted-foreground/70 font-semibold truncate",
-                    isCollapsed ? "md:hidden" : "block"
-                  )}
-                >
-                  {t("management")}
-                </p>
-
-                {adminItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={handleCloseMobile}
-                      title={isCollapsed ? item.label : undefined}
-                      className={cn(
-                        "w-full h-10 flex items-center rounded-2xl text-xs font-semibold transition-all duration-200 px-2.5 group",
-                        item.active
-                          ? "bg-brand-blue text-white shadow-md shadow-brand-blue/20"
-                          : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-                      )}
-                    >
-                      <div className="flex h-5 w-5 shrink-0 items-center justify-center">
-                        <Icon className="h-4 w-4 shrink-0 transition-transform group-hover:scale-105" />
-                      </div>
-                      <span
-                        className={cn(
-                          "ml-3 whitespace-nowrap overflow-hidden transition-all duration-300 font-semibold truncate",
-                          isCollapsed ? "w-0 opacity-0 pointer-events-none" : "w-auto opacity-100"
-                        )}
-                      >
-                        {item.label}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-
             {/* Preferences Group */}
             <div className="pt-2 space-y-1">
               {isCollapsed && (
@@ -326,7 +196,9 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
 
               <ThemeToggle isCollapsed={isCollapsed} />
               <LanguageToggle isCollapsed={isCollapsed} />
+              <SoundToggle isCollapsed={isCollapsed} />
               <InstallAppButton isCollapsed={isCollapsed} />
+              {isSignedIn && <TourButton isCollapsed={isCollapsed} />}
             </div>
           </nav>
         </div>
@@ -346,6 +218,7 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
 
               {/* Full User Profile Card (Desktop expanded or Mobile drawer) */}
               <div
+                data-tour="account"
                 className={cn(
                   "p-2.5 rounded-2xl bg-accent/40 border border-border/60",
                   isCollapsed ? "md:hidden" : "block"

@@ -30,6 +30,18 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Old staff URLs (bookmarks, links in docs) now live in the staff workspace.
+  async redirects() {
+    return [
+      { source: "/assistant", destination: "/staff", permanent: true },
+      { source: "/assistant/suggestions", destination: "/staff/requests", permanent: true },
+      { source: "/assistant/:path*", destination: "/staff/:path*", permanent: true },
+      { source: "/admin", destination: "/staff", permanent: true },
+      { source: "/admin/users", destination: "/staff/people", permanent: true },
+      { source: "/admin/analytics", destination: "/staff/analytics", permanent: true },
+      { source: "/admin/feedback", destination: "/staff/reviews", permanent: true },
+    ];
+  },
   compress: true,
   reactStrictMode: true,
   productionBrowserSourceMaps: false,

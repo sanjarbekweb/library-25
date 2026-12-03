@@ -73,13 +73,13 @@ export function AnalyticsDashboard({ initialData }: AnalyticsDashboardProps) {
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-3">
-          <Link href="/admin">
+          <Link href="/staff">
             <Button
               variant="ghost"
               size="icon-sm"
               className="rounded-full w-9 h-9 border border-border hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer shadow-2xs"
-              title="Back to Admin"
-              aria-label="Back to Admin"
+              title="Back to Today"
+              aria-label="Back to Today"
             >
               <ArrowLeft className="w-4 h-4" />
             </Button>

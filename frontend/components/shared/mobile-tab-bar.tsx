@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
-import { Bookmark, BookMarked, ClipboardList, Compass, LogIn, Menu } from "lucide-react";
+import { Bookmark, BookMarked, Compass, LogIn, Menu } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useSidebar } from "@/components/providers/sidebar-provider";
@@ -18,17 +18,14 @@ interface TabItem {
 
 /**
  * Thumb-reach navigation for phones (hidden from md up, where the sidebar is visible).
- * Students get Discover / My Library / Holds; staff also get the circulation desk.
+ * Readers get Discover / My Library / Holds. Staff use the separate staff workspace (/staff).
  * "More" opens the full drawer (theme, language, admin, profile).
  */
 export function MobileTabBar() {
   const pathname = usePathname();
   const { t } = useLanguage();
-  const { user, isSignedIn } = useUser();
+  const { isSignedIn } = useUser();
   const sidebar = useSidebar();
-
-  const role = user?.publicMetadata?.role as string | undefined;
-  const isStaff = role === "ASSISTANT" || role === "ADMIN";
 
   const tabs: TabItem[] = [
     { href: "/catalog", label: t("discover"), icon: Compass, active: pathname === "/catalog" || pathname.startsWith("/books") },
@@ -38,9 +35,6 @@ export function MobileTabBar() {
           { href: "/reservations", label: t("holds"), icon: Bookmark, active: pathname.startsWith("/reservations") },
         ]
       : [{ href: "/sign-in", label: t("signIn"), icon: LogIn, active: pathname.startsWith("/sign-in") }]),
-    ...(isStaff
-      ? [{ href: "/assistant/desk", label: t("circulation"), icon: ClipboardList, active: pathname.startsWith("/assistant") }]
-      : []),
   ];
 
   return (
@@ -55,6 +49,7 @@ export function MobileTabBar() {
             <li key={tab.href} className="flex-1 min-w-0">
               <Link
                 href={tab.href}
+                data-tour={`tab-${tab.href.slice(1)}`}
                 aria-current={tab.active ? "page" : undefined}
                 className={cn(
                   "flex h-16 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition-colors",
@@ -78,6 +73,7 @@ export function MobileTabBar() {
           <button
             type="button"
             onClick={sidebar.toggleMobile}
+            data-tour="tab-more"
             aria-expanded={sidebar.mobileOpen}
             className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
           >

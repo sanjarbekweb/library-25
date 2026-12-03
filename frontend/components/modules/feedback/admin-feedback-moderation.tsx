@@ -69,7 +69,7 @@ export function AdminFeedbackModeration({
     const params = new URLSearchParams(searchParams.toString());
     params.set("status", status);
     params.set("page", "1");
-    router.push(`/admin/feedback?${params.toString()}`);
+    router.push(`/staff/reviews?${params.toString()}`);
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -81,7 +81,7 @@ export function AdminFeedbackModeration({
       params.delete("search");
     }
     params.set("page", "1");
-    router.push(`/admin/feedback?${params.toString()}`);
+    router.push(`/staff/reviews?${params.toString()}`);
   };
 
   const handleToggleModeration = async (item: AdminFeedbackItem) => {
@@ -129,13 +129,13 @@ export function AdminFeedbackModeration({
       {/* Page Header */}
       <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-3">
-          <Link href="/admin">
+          <Link href="/staff">
             <Button
               variant="ghost"
               size="icon-sm"
               className="rounded-full w-9 h-9 border border-border hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer shadow-2xs"
-              title="Back to Admin"
-              aria-label="Back to Admin"
+              title="Back to Today"
+              aria-label="Back to Today"
             >
               <ArrowLeft className="w-4 h-4" />
             </Button>

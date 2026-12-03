@@ -33,8 +33,8 @@ export async function updateUserRoleAction(
 
     const result = await updateUserRole(actor, input);
 
-    revalidatePath("/admin/users");
-    revalidatePath("/admin");
+    revalidatePath("/staff/people");
+    revalidatePath("/staff");
 
     return {
       ok: true,
@@ -75,8 +75,8 @@ export async function toggleUserStatusAction(
 
     const result = await toggleUserStatus(actor, input);
 
-    revalidatePath("/admin/users");
-    revalidatePath("/admin");
+    revalidatePath("/staff/people");
+    revalidatePath("/staff");
 
     return {
       ok: true,
