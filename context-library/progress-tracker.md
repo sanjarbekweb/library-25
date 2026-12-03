@@ -8,7 +8,7 @@ change.
 - Active: **Phase 3 — Finish the Split, Make It Beautiful, Make It Trustworthy** (see [plans.md](plans.md)). Phase 2 is superseded; its open items are mapped to Phase 3 units.
 - [x] U-30 — Plan re-baseline and docs relocation (2026-11-20): context-library moved to repository root; Phase 3 plan with decisions D1–D9 and Phase 2 mapping; architecture.md structure updated (Express retained, frontend/backend retained, npm workspaces + packages/contracts planned).
 - [x] U-31 — Backend baseline hardening (2026-11-20):
-  - `src/app.ts` (createApp) / `src/index.ts` (listen + graceful SIGTERM/SIGINT shutdown draining HTTP and the pg pool, 10s deadline).
+  - `src/createApp.ts` (createApp) / `src/index.ts` (Vercel entry, default export) / `src/main.ts` (listen + graceful SIGTERM/SIGINT shutdown draining HTTP and the pg pool, 10s deadline).
   - `src/config/env.ts`: Zod-validated environment (DATABASE_URL, Clerk keys, CORS_ORIGIN list, PORT, pool bounds, DB_READY_TIMEOUT_MS); errors name fields only.
   - Request IDs (reuses well-formed inbound X-Request-Id) and one structured JSON log line per request; `/api/health/live` and `/api/health/ready` (DB SELECT 1 under a deadline). Readiness deadline measured: cold connect to the Tokyo pooler ~813ms + first query ~201ms, so default 3s (1s flapped after the pool idled).
   - Central error mapping: Prisma P2002/P2034 → 409, P2025 → 404, P1001/P2024/init → 503, malformed JSON → 400, unknown routes → JSON 404; 500s log the stack with requestId and return a generic message. Stable auth codes (UNAUTHENTICATED, ACCOUNT_NOT_FOUND, ACCOUNT_INACTIVE, FORBIDDEN). `x-powered-by` disabled.
@@ -563,3 +563,11 @@ Earlier decisions below are preserved. Current architecture.md supersedes free-t
   - the default for `updatedAt` differs on outbox/worker tables.
 - The NOT NULL on `actorId` broke SYSTEM-attributed audits: hold expiry and waitlist hand-off would have failed and rolled back check-ins and hold placements. Fixed by `05_book_history_system_actor_nullable.sql`, applied to the development database with the user's approval on 2026-12-03. Checked afterwards: `actorId` accepts NULL; a SYSTEM audit insert succeeds (tested inside a rolled-back transaction, so no row remains); the existing 69 history rows are unchanged.
 - The missing indexes and legacy names are a separate performance cleanup and have not been started.
+
+## 2026-12-03 — Vercel deployment repair
+
+- Found: every production build since `3a4e655` failed (`NEXT_NO_VERSION`) because both Vercel projects built from the repo root; `library-25.vercel.app` still served `a205cd1` (26 Sept), whose `DATABASE_URL` credentials are rejected (Prisma P1000).
+- Vercel project `library-25` → Root Directory `frontend`, functions in `hnd1`; `NEXT_PUBLIC_API_URL` added.
+- Vercel project `library-25-j8p1` → the Express API: Root Directory `backend`, framework Express, `hnd1`; `CLERK_PUBLISHABLE_KEY` and `CORS_ORIGIN` added.
+- Backend entry split: `src/index.ts` default-exports the app for Vercel; `src/main.ts` is the local listener with graceful shutdown; `src/app.ts` renamed `src/createApp.ts`.
+- Owner action: `DATABASE_URL` / `DIRECT_URL` in both Vercel projects must hold the current Supabase credentials.
