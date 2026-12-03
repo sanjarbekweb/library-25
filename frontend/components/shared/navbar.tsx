@@ -18,7 +18,6 @@ import {
   ChevronRight,
   HelpCircle,
   Send,
-  Cpu,
 } from "lucide-react";
 import { useLenis } from "lenis/react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -131,13 +130,6 @@ export function Navbar() {
                     {t("navFeatures", "Features")}
                   </a>
                   <a
-                    href="#integrations"
-                    onClick={(e) => handleScrollToSection(e, "#integrations")}
-                    className="px-3 py-1.5 text-xs lg:text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent/60 rounded-full transition-all duration-200"
-                  >
-                    {t("navIntegrations", "Integrations")}
-                  </a>
-                  <a
                     href="#how-it-works"
                     onClick={(e) => handleScrollToSection(e, "#how-it-works")}
                     className="px-3 py-1.5 text-xs lg:text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent/60 rounded-full transition-all duration-200"
@@ -204,10 +196,10 @@ export function Navbar() {
                     {isAssistantOrAdmin && (
                       <>
                         <Link
-                          href="/assistant/books"
+                          href="/staff/books"
                           className={cn(
                             "px-3 py-1.5 text-xs lg:text-sm font-medium rounded-full transition-colors flex items-center gap-1.5",
-                            pathname.startsWith("/assistant/books")
+                            pathname.startsWith("/staff/books")
                               ? "bg-brand-blue text-white font-semibold shadow-xs"
                               : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
                           )}
@@ -217,10 +209,10 @@ export function Navbar() {
                         </Link>
 
                         <Link
-                          href="/assistant"
+                          href="/staff"
                           className={cn(
                             "px-3 py-1.5 text-xs lg:text-sm font-medium rounded-full transition-colors flex items-center gap-1.5",
-                            pathname === "/assistant" || pathname === "/assistant/desk"
+                            pathname === "/staff" || pathname === "/staff/desk"
                               ? "bg-brand-blue text-white font-semibold shadow-xs"
                               : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
                           )}
@@ -233,10 +225,10 @@ export function Navbar() {
 
                     {isAdmin && (
                       <Link
-                        href="/admin"
+                        href="/staff"
                         className={cn(
                           "px-3 py-1.5 text-xs lg:text-sm font-medium rounded-full transition-colors flex items-center gap-1.5",
-                          pathname.startsWith("/admin")
+                          pathname.startsWith("/staff")
                             ? "bg-brand-blue text-white font-semibold shadow-xs"
                             : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
                         )}
@@ -380,17 +372,6 @@ export function Navbar() {
                       <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
                     </a>
                     <a
-                      href="#integrations"
-                      onClick={(e) => handleScrollToSection(e, "#integrations")}
-                      className="flex items-center justify-between px-3.5 py-2.5 text-sm font-medium rounded-xl text-foreground hover:bg-accent/60 transition-colors min-h-[44px]"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Cpu className="h-4 w-4 text-brand-blue" />
-                        {t("navIntegrations", "Integrations")}
-                      </span>
-                      <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
-                    </a>
-                    <a
                       href="#how-it-works"
                       onClick={(e) => handleScrollToSection(e, "#how-it-works")}
                       className="flex items-center justify-between px-3.5 py-2.5 text-sm font-medium rounded-xl text-foreground hover:bg-accent/60 transition-colors min-h-[44px]"
@@ -486,11 +467,11 @@ export function Navbar() {
                       {isAssistantOrAdmin && (
                         <>
                           <Link
-                            href="/assistant/books"
+                            href="/staff/books"
                             onClick={() => setMobileMenuOpen(false)}
                             className={cn(
                               "flex items-center justify-between px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors min-h-[44px]",
-                              pathname.startsWith("/assistant/books")
+                              pathname.startsWith("/staff/books")
                                 ? "bg-brand-blue text-white font-semibold shadow-xs"
                                 : "text-foreground hover:bg-accent/60"
                             )}
@@ -503,11 +484,11 @@ export function Navbar() {
                           </Link>
 
                           <Link
-                            href="/assistant"
+                            href="/staff"
                             onClick={() => setMobileMenuOpen(false)}
                             className={cn(
                               "flex items-center justify-between px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors min-h-[44px]",
-                              pathname === "/assistant" || pathname === "/assistant/desk"
+                              pathname === "/staff" || pathname === "/staff/desk"
                                 ? "bg-brand-blue text-white font-semibold shadow-xs"
                                 : "text-foreground hover:bg-accent/60"
                             )}
@@ -523,11 +504,11 @@ export function Navbar() {
 
                       {isAdmin && (
                         <Link
-                          href="/admin"
+                          href="/staff"
                           onClick={() => setMobileMenuOpen(false)}
                           className={cn(
                             "flex items-center justify-between px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors min-h-[44px]",
-                            pathname.startsWith("/admin")
+                            pathname.startsWith("/staff")
                               ? "bg-brand-blue text-white font-semibold shadow-xs"
                               : "text-foreground hover:bg-accent/60"
                           )}

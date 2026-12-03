@@ -149,27 +149,27 @@ export function LandingFooter() {
               </h4>
               <ul className="space-y-2.5 text-xs text-muted-foreground">
                 <li>
-                  <Link href="/assistant" className="hover:text-brand-blue transition-colors block py-0.5">
+                  <Link href="/staff" className="hover:text-brand-blue transition-colors block py-0.5">
                     Circulation Desk
                   </Link>
                 </li>
                 <li>
-                  <Link href="/assistant/books" className="hover:text-brand-blue transition-colors block py-0.5">
+                  <Link href="/staff/books" className="hover:text-brand-blue transition-colors block py-0.5">
                     Barcode Cataloging
                   </Link>
                 </li>
                 <li>
-                  <Link href="/assistant/history" className="hover:text-brand-blue transition-colors block py-0.5">
+                  <Link href="/staff/history" className="hover:text-brand-blue transition-colors block py-0.5">
                     Circulation Logs
                   </Link>
                 </li>
                 <li>
-                  <Link href="/admin" className="hover:text-brand-blue transition-colors block py-0.5">
+                  <Link href="/staff" className="hover:text-brand-blue transition-colors block py-0.5">
                     Library Intelligence
                   </Link>
                 </li>
                 <li>
-                  <Link href="/admin/users" className="hover:text-brand-blue transition-colors block py-0.5">
+                  <Link href="/staff/people" className="hover:text-brand-blue transition-colors block py-0.5">
                     Patron Permissions
                   </Link>
                 </li>

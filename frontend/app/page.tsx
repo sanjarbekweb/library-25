@@ -3,9 +3,8 @@ import { auth } from "@clerk/nextjs/server";
 import { Navbar } from "@/components/shared/navbar";
 import { LenisProvider } from "@/components/providers/lenis-provider";
 import { LandingHero } from "@/components/modules/landing/landing-hero";
-import { fetchPublicStats } from "@/lib/api-client";
+import { fetchCatalogBooks, fetchPublicStats } from "@/lib/api-client";
 import { LandingBentoGrid } from "@/components/modules/landing/landing-bento-grid";
-import { LandingIntegrations } from "@/components/modules/landing/landing-integrations";
 import { LandingHowItWorks } from "@/components/modules/landing/landing-how-it-works";
 import { LandingFaq } from "@/components/modules/landing/landing-faq";
 import { LandingContact } from "@/components/modules/landing/landing-contact";
@@ -18,13 +17,20 @@ export const metadata = {
 };
 
 export default async function HomePage() {
-  const { userId } = await auth();
+  const { userId, sessionClaims } = await auth();
 
   if (userId) {
-    redirect("/catalog");
+    const role = sessionClaims?.metadata?.role;
+    redirect(role === "ASSISTANT" || role === "ADMIN" ? "/staff" : "/catalog");
   }
 
-  const stats = await fetchPublicStats();
+  // Live counts and the newest titles for the hero shelf; either may be missing if the API is down.
+  const [stats, newBooks] = await Promise.all([
+    fetchPublicStats(),
+    fetchCatalogBooks({ sort: "newest", limit: 16 })
+      .then((response) => response.data)
+      .catch(() => []),
+  ]);
 
   // Smooth scrolling is a landing-page effect only; app pages keep fast native scrolling.
   return (
@@ -34,25 +40,22 @@ export default async function HomePage() {
 
         <main className="flex-1">
           {/* 1. Hero Section */}
-          <LandingHero stats={stats} />
+          <LandingHero stats={stats} newBooks={newBooks} />
 
           {/* 2. Bento Grid Section ("Built for Modern Libraries") */}
           <LandingBentoGrid />
 
-          {/* 3. Integrations Carousel */}
-          <LandingIntegrations />
-
-          {/* 4. How borrowing works (replaces stock-photo testimonials: honest content only) */}
+          {/* 3. How borrowing works (replaces stock-photo testimonials: honest content only) */}
           <LandingHowItWorks />
 
-          {/* 5. FAQ Section (Headless Animated Accordion) */}
+          {/* 4. FAQ Section (Headless Animated Accordion) */}
           <LandingFaq />
 
-          {/* 6. Direct Telegram Contact & Feedback */}
+          {/* 5. Direct Telegram Contact & Feedback */}
           <LandingContact />
         </main>
 
-        {/* 7. Modern Campus Library Footer */}
+        {/* 6. Modern Campus Library Footer */}
         <LandingFooter />
       </div>
     </LenisProvider>
