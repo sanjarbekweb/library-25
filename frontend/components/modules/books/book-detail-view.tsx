@@ -53,8 +53,8 @@ export function BookDetailView({
 
   return (
     <div className="space-y-8 pb-12">
-      {/* Back to Catalog */}
-      <div>
+      {/* Back to Catalog (phones use the header arrow) */}
+      <div className="hidden md:block">
         <Link href="/catalog">
           <Button
             variant="ghost"

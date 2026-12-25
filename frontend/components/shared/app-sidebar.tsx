@@ -7,7 +7,6 @@ import {
   Compass,
   BookMarked,
   Bookmark,
-  X,
   PanelLeftClose,
   LogIn,
   Lightbulb,
@@ -22,20 +21,13 @@ import { useSidebar } from "@/components/providers/sidebar-provider";
 import { cn } from "@/lib/utils";
 import { AppLogo } from "@/components/shared/app-logo";
 
-interface AppSidebarProps {
-  mobileOpen?: boolean;
-  onCloseMobile?: () => void;
-}
-
-export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCloseMobile }: AppSidebarProps) {
+export function AppSidebar() {
   const pathname = usePathname();
   const { isSignedIn, isLoaded, user } = useUser();
   const { t } = useLanguage();
   const sidebar = useSidebar();
 
   const isCollapsed = sidebar.isCollapsed;
-  const mobileOpen = propMobileOpen !== undefined ? propMobileOpen : sidebar.mobileOpen;
-  const handleCloseMobile = propOnCloseMobile || sidebar.closeMobile;
 
   const userRole = user?.publicMetadata?.role as string | undefined;
 
@@ -77,24 +69,12 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
 
   return (
     <>
-      {/* Mobile overlay backdrop */}
-      {mobileOpen && (
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs md:hidden"
-          onClick={handleCloseMobile}
-        />
-      )}
-
       <aside
         aria-label="libra25"
         className={cn(
-          "fixed top-0 bottom-0 left-0 z-50 flex flex-col justify-between border-r border-border bg-card p-3.5 transition-all duration-300 ease-in-out md:translate-x-0 overflow-y-auto overflow-x-hidden",
+          // Desktop only: phones navigate with the bottom tab bar.
+          "fixed top-0 bottom-0 left-0 z-50 hidden md:flex flex-col justify-between border-r border-border bg-card p-3.5 transition-all duration-300 ease-in-out overflow-y-auto overflow-x-hidden",
           isCollapsed ? "md:w-[68px]" : "md:w-64",
-          // Mobile state: full width drawer
-          mobileOpen
-            ? "w-64 translate-x-0 shadow-2xl"
-            : "-translate-x-full md:translate-x-0"
         )}
       >
         <div className="space-y-6">
@@ -117,7 +97,6 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
                 <Link
                   href={isSignedIn ? "/catalog" : "/"}
                   className="flex items-center min-w-0"
-                  onClick={handleCloseMobile}
                   title="libra25"
                 >
                   <AppLogo size="lg" showLabel={true} />
@@ -136,15 +115,6 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
               </>
             )}
 
-            {/* Mobile close button */}
-            <button
-              type="button"
-              onClick={handleCloseMobile}
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent md:hidden cursor-pointer ml-auto"
-              aria-label="Close navigation"
-            >
-              <X className="h-5 w-5" />
-            </button>
           </div>
 
           {/* Main Navigation Links */}
@@ -156,7 +126,6 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
                   key={item.href}
                   href={item.href}
                   data-tour={`nav-${item.href.slice(1)}`}
-                  onClick={handleCloseMobile}
                   title={isCollapsed ? item.label : undefined}
                   className={cn(
                     "w-full h-10 flex items-center rounded-2xl text-xs font-semibold transition-all duration-200 px-2.5 group",
@@ -241,7 +210,6 @@ export function AppSidebar({ mobileOpen: propMobileOpen, onCloseMobile: propOnCl
             <div className="pt-1">
               <Link
                 href="/sign-in"
-                onClick={handleCloseMobile}
                 title={t("signIn")}
                 className={cn(
                   "flex items-center justify-center rounded-2xl text-xs font-bold bg-brand-blue text-white hover:bg-brand-blue/90 transition-all text-center cursor-pointer shadow-sm",

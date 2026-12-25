@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   MessageSquareQuote,
   PieChart,
+  ShieldCheck,
   Upload,
   Users,
 } from "lucide-react";
@@ -25,28 +26,34 @@ export interface StaffNavItem {
   /** Second key of the "G then <key>" shortcut. */
   shortcut: string;
   adminOnly?: boolean;
-  /** Shown in the phone bottom bar. */
-  primaryOnPhone?: boolean;
 }
 
+/**
+ * A top-level section (sidebar row and phone tab). Its pages show as tabs at the top of the section,
+ * so e.g. "Add many books" lives inside Books instead of crowding the sidebar.
+ */
 export interface StaffNavSection {
   id: string;
+  href: string;
+  icon: LucideIcon;
   label: Localized;
+  adminOnly?: boolean;
   items: StaffNavItem[];
 }
 
-/** Single source of truth for the staff workspace: sidebar, phone bar, header titles and shortcuts. */
+/** Single source of truth for the staff workspace: sidebar, phone bar, section tabs, header titles and shortcuts. */
 export const STAFF_NAV: StaffNavSection[] = [
   {
-    id: "desk",
-    label: { en: "Front desk", uz: "Xizmat stoli", ru: "Стойка выдачи" },
+    id: "today",
+    href: "/staff",
+    icon: LayoutDashboard,
+    label: { en: "Today", uz: "Bugun", ru: "Сегодня" },
     items: [
       {
         id: "today",
         href: "/staff",
         icon: LayoutDashboard,
         shortcut: "t",
-        primaryOnPhone: true,
         label: { en: "Today", uz: "Bugun", ru: "Сегодня" },
         description: {
           en: "What needs you today: returns due, overdue books and holds to pull.",
@@ -54,12 +61,19 @@ export const STAFF_NAV: StaffNavSection[] = [
           ru: "Дела на сегодня: возвраты, просрочки и брони к выдаче.",
         },
       },
+    ],
+  },
+  {
+    id: "desk",
+    href: "/staff/desk",
+    icon: ClipboardList,
+    label: { en: "Desk", uz: "Stol", ru: "Выдача" },
+    items: [
       {
         id: "desk",
         href: "/staff/desk",
         icon: ClipboardList,
         shortcut: "d",
-        primaryOnPhone: true,
         label: { en: "Check out & return", uz: "Berish va qaytarish", ru: "Выдача и возврат" },
         description: {
           en: "Scan a reader and a barcode to lend a book, or scan a returned copy.",
@@ -70,15 +84,16 @@ export const STAFF_NAV: StaffNavSection[] = [
     ],
   },
   {
-    id: "collection",
-    label: { en: "Collection", uz: "Fond", ru: "Фонд" },
+    id: "books",
+    href: "/staff/books",
+    icon: BookOpen,
+    label: { en: "Books", uz: "Kitoblar", ru: "Книги" },
     items: [
       {
         id: "books",
         href: "/staff/books",
         icon: BookOpen,
         shortcut: "b",
-        primaryOnPhone: true,
         label: { en: "Books & copies", uz: "Kitoblar va nusxalar", ru: "Книги и экземпляры" },
         description: {
           en: "Add titles, edit details, print barcodes and manage physical copies.",
@@ -91,23 +106,11 @@ export const STAFF_NAV: StaffNavSection[] = [
         href: "/staff/books/import",
         icon: Upload,
         shortcut: "i",
-        label: { en: "Bulk import", uz: "Ommaviy import", ru: "Массовый импорт" },
+        label: { en: "Add many books", uz: "Ko'p kitob qo'shish", ru: "Добавить много книг" },
         description: {
           en: "Paste rows from Excel or Google Sheets to add many books at once.",
           uz: "Ko'p kitobni bir vaqtda qo'shish uchun Excel jadvalidan qatorlarni joylang.",
           ru: "Вставьте строки из Excel или Google Таблиц, чтобы добавить много книг сразу.",
-        },
-      },
-      {
-        id: "requests",
-        href: "/staff/requests",
-        icon: Inbox,
-        shortcut: "q",
-        label: { en: "Purchase requests", uz: "Xarid so'rovlari", ru: "Заявки на покупку" },
-        description: {
-          en: "Titles readers asked the library to buy.",
-          uz: "O'quvchilar sotib olishni so'ragan kitoblar.",
-          ru: "Книги, которые читатели просят купить.",
         },
       },
       {
@@ -122,10 +125,24 @@ export const STAFF_NAV: StaffNavSection[] = [
           ru: "Каждая выдача, возврат и смена статуса экземпляра.",
         },
       },
+      {
+        id: "requests",
+        href: "/staff/requests",
+        icon: Inbox,
+        shortcut: "q",
+        label: { en: "Purchase requests", uz: "Xarid so'rovlari", ru: "Заявки на покупку" },
+        description: {
+          en: "Titles readers asked the library to buy.",
+          uz: "O'quvchilar sotib olishni so'ragan kitoblar.",
+          ru: "Книги, которые читатели просят купить.",
+        },
+      },
     ],
   },
   {
-    id: "insight",
+    id: "reports",
+    href: "/staff/reports",
+    icon: FileSpreadsheet,
     label: { en: "Reports", uz: "Hisobotlar", ru: "Отчёты" },
     items: [
       {
@@ -133,7 +150,6 @@ export const STAFF_NAV: StaffNavSection[] = [
         href: "/staff/reports",
         icon: FileSpreadsheet,
         shortcut: "r",
-        primaryOnPhone: true,
         label: { en: "Circulation reports", uz: "Aylanma hisobotlari", ru: "Отчёты о выдаче" },
         description: {
           en: "Day, week, month or year — who borrowed what. Export to Excel, Word or CSV.",
@@ -158,7 +174,10 @@ export const STAFF_NAV: StaffNavSection[] = [
   },
   {
     id: "admin",
-    label: { en: "Administration", uz: "Boshqaruv", ru: "Администрирование" },
+    href: "/staff/people",
+    icon: ShieldCheck,
+    adminOnly: true,
+    label: { en: "Admin", uz: "Boshqaruv", ru: "Админ" },
     items: [
       {
         id: "people",
@@ -191,7 +210,7 @@ export const STAFF_NAV: StaffNavSection[] = [
 ];
 
 export function visibleStaffNav(isAdmin: boolean): StaffNavSection[] {
-  return STAFF_NAV.map((section) => ({
+  return STAFF_NAV.filter((section) => isAdmin || !section.adminOnly).map((section) => ({
     ...section,
     items: section.items.filter((item) => isAdmin || !item.adminOnly),
   })).filter((section) => section.items.length > 0);
@@ -202,4 +221,10 @@ export function activeStaffItem(pathname: string): StaffNavItem | undefined {
   return STAFF_NAV.flatMap((section) => section.items)
     .filter((item) => pathname === item.href || (item.href !== "/staff" && pathname.startsWith(`${item.href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0];
+}
+
+/** The section a path belongs to, found through its active page. */
+export function activeStaffSection(pathname: string): StaffNavSection | undefined {
+  const item = activeStaffItem(pathname);
+  return item && STAFF_NAV.find((section) => section.items.includes(item));
 }

@@ -239,6 +239,13 @@ body {
     @apply font-sans;
   }
 
+  /* Phones are read at arm's length: scale every rem-based size up ~6% (16px → 17px). */
+  @media (max-width: 767px) {
+    html {
+      font-size: 106.25%;
+    }
+  }
+
   /* Aesthetic Active Form Input Base Rules */
   input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="range"]),
   textarea,

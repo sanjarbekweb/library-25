@@ -67,9 +67,9 @@ export function BookbaseCatalogView({
     <AppShellLayout>
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* CATEGORIES & CATALOG GRID WIDGET */}
-        <section className="rounded-3xl border border-border/80 bg-card p-4 sm:p-6 shadow-xs space-y-5">
+        <section className="space-y-5 md:rounded-3xl md:border md:border-border/80 md:bg-card md:p-6 md:shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className="font-display font-bold text-lg text-foreground">
+            <h2 className="hidden sm:block font-display font-bold text-lg text-foreground">
               {currentSearch ? searchResultsLabel : categoriesLabel}
             </h2>
 
@@ -167,10 +167,10 @@ export function BookbaseCatalogView({
                     className="shadow-xs transition-transform duration-200 group-hover:-translate-y-1 group-hover:shadow-md motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
                   />
                   <div className="pt-2 sm:pt-2.5 space-y-1">
-                    <h3 className="font-display font-bold text-[13px] sm:text-sm leading-snug text-foreground line-clamp-2 group-hover:text-brand-blue transition-colors">
+                    <h3 className="font-display font-bold text-sm leading-snug text-foreground line-clamp-2 group-hover:text-brand-blue transition-colors">
                       {book.title}
                     </h3>
-                    <p className="text-[11px] sm:text-xs text-muted-foreground truncate">{book.author}</p>
+                    <p className="text-xs text-muted-foreground truncate">{book.author}</p>
                     <AvailabilityLabel available={book.availableCopies} total={book.totalCopies} language={language} />
                   </div>
                 </Link>

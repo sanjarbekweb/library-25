@@ -166,7 +166,7 @@ export function CopyTraceabilityView({
         <CardHeader className="bg-muted/40 pb-4 border-b border-border rounded-t-2xl">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <Link href="/staff/desk">
+              <Link href="/staff/desk" className="hidden md:block">
                 <Button
                   variant="ghost"
                   size="icon-sm"

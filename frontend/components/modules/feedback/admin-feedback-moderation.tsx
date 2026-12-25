@@ -129,7 +129,7 @@ export function AdminFeedbackModeration({
       {/* Page Header */}
       <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-3">
-          <Link href="/staff">
+          <Link href="/staff" className="hidden md:block">
             <Button
               variant="ghost"
               size="icon-sm"
